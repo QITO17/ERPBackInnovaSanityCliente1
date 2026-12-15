@@ -35,7 +35,7 @@ router.use(auth);
  *       200:
  *         description: Lista de unidades de medida
  */
-router.get('/', ctrl.listar);
+router.get('/', permiso('UnidadMedida.Ver'), ctrl.listar);
 
 /**
  * @swagger
@@ -58,7 +58,7 @@ router.get('/', ctrl.listar);
  *       404:
  *         description: Unidad de medida no encontrada
  */
-router.get('/:id', idUnidadMedidaValidator, validar, ctrl.obtener);
+router.get('/:id', permiso('UnidadMedida.Ver'), idUnidadMedidaValidator, validar, ctrl.obtener);
 
 /**
  * @swagger
@@ -98,7 +98,7 @@ router.get('/:id', idUnidadMedidaValidator, validar, ctrl.obtener);
  *       201:
  *         description: Unidad de medida creada
  */
-router.post('/', crearUnidadMedidaValidator, validar, ctrl.crear);
+router.post('/', permiso('UnidadMedida.Crear'), crearUnidadMedidaValidator, validar, ctrl.crear);
 
 /**
  * @swagger
@@ -143,7 +143,13 @@ router.post('/', crearUnidadMedidaValidator, validar, ctrl.crear);
  *       404:
  *         description: Unidad de medida no encontrada
  */
-router.put('/:id', actualizarUnidadMedidaValidator, validar, ctrl.actualizar);
+router.put(
+  '/:id',
+  permiso('UnidadMedida.Editar'),
+  actualizarUnidadMedidaValidator,
+  validar,
+  ctrl.actualizar,
+);
 
 /**
  * @swagger
@@ -166,6 +172,12 @@ router.put('/:id', actualizarUnidadMedidaValidator, validar, ctrl.actualizar);
  *       404:
  *         description: Unidad de medida no encontrada
  */
-router.delete('/:id', idUnidadMedidaValidator, validar, ctrl.eliminar);
+router.delete(
+  '/:id',
+  permiso('UnidadMedida.Eliminar'),
+  idUnidadMedidaValidator,
+  validar,
+  ctrl.eliminar,
+);
 
 module.exports = router;

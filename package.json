@@ -12,6 +12,7 @@
     "undo": "sequelize-cli db:seed:undo:all",
     "lint": "eslint .",
     "audit:calidad": "node scripts/auditar-calidad.js",
+    "audit:permisos": "node scripts/auditar-permisos.js --db",
     "test:checklists": "node scripts/probar-api-checklists.js",
     "test:calidad-fase": "node scripts/probar-fase-calidad.js",
     "test:evidencia-http": "node scripts/probar-evidencia-http.js",
@@ -19,6 +20,7 @@
     "test:recepcion": "node --test tests/recepcion.service.test.js tests/recepcion-documentos.test.js",
     "test:clientes": "node --test --test-concurrency=1 tests/clientes.test.js",
     "test:inventario": "node --test --test-concurrency=1 tests/inventario-auth.test.js tests/inventario-operaciones.test.js tests/inventario-bloqueos.test.js",
+    "test:permisos": "node --test tests/permisos-consistencia.test.js",
     "test:mejoras": "node --test --test-concurrency=1 tests/recepcion.service.test.js tests/mejoras-consistencia.test.js tests/maestros-codigos.test.js tests/formatos-codigo-manual.test.js tests/recepcion-documentos.test.js"
   },
   "keywords": [

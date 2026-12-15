@@ -88,6 +88,7 @@
 
 const { Rol, Permiso, Menu } = require('../models');
 const { ok, created, fail } = require('../utils/response');
+const { limpiarCachePermisos } = require('../middleware/auth');
 
 exports.listar = async (req, res, next) => {
   console.time('TEST-ROLES');
@@ -161,6 +162,7 @@ exports.actualizar = async (req, res, next) => {
     if (Array.isArray(permisos)) promises.push(rol.setPermisos(permisos));
     if (Array.isArray(menus)) promises.push(rol.setMenus(menus));
     await Promise.all(promises);
+    limpiarCachePermisos(rol.id);
 
     const actualizado = await Rol.findByPk(rol.id, {
       include: [
@@ -179,6 +181,7 @@ exports.eliminar = async (req, res, next) => {
     const rol = await Rol.findByPk(req.params.id);
     if (!rol) return fail(res, 'Rol no encontrado', 404);
     await rol.destroy();
+    limpiarCachePermisos(rol.id);
     return ok(res, null, 'Rol eliminado');
   } catch (err) {
     return next(err);

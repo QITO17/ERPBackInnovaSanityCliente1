@@ -4,7 +4,7 @@ const { generarToken, generarRefreshToken, verificarRefreshToken } = require('..
 
 const construirRespuestaSesion = (usuario) => {
   const rol = usuario.rol;
-  const permisos = (rol?.permisos || []).map((p) => ({
+  const permisos = (rol?.permisos || []).filter((p) => p.estado).map((p) => ({
     id: p.id,
     nombre: p.nombre,
     modulo: p.modulo,
@@ -72,6 +72,10 @@ exports.login = async (req, res, next) => {
       return fail(res, 'Usuario inactivo', 401);
     }
 
+    if (!usuario.rol || !usuario.rol.estado) {
+      return fail(res, 'Rol no válido o inactivo', 403);
+    }
+
     const valido = await usuario.validarPassword(password);
 
     if (!valido) {
@@ -102,8 +106,11 @@ exports.refresh = async (req, res, next) => {
   try {
     const { refreshToken } = req.body;
     const decoded = verificarRefreshToken(refreshToken);
-    const usuario = await Usuario.findByPk(decoded.id);
+    const usuario = await Usuario.findByPk(decoded.id, {
+      include: [{ model: Rol, as: 'rol', attributes: ['id', 'estado'] }],
+    });
     if (!usuario || !usuario.estado) return fail(res, 'Usuario no válido', 401);
+    if (!usuario.rol || !usuario.rol.estado) return fail(res, 'Rol no válido o inactivo', 403);
 
     const payload = { id: usuario.id, usuario: usuario.usuario, correo: usuario.correo };
     return ok(res, {
