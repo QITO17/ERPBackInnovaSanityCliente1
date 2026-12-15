@@ -49,8 +49,10 @@ const obtenerOrden = async (id, transaction, bloquear = false) => {
   return orden;
 };
 
-const validarOrdenOperativa = (orden) => {
-  if (!['LISTA_PRODUCCION', 'EN_PRODUCCION'].includes(orden.estado) || !orden.movimientoPepId) {
+const validarOrdenOperativa = (orden, permitirDevolucionFinalizada = false) => {
+  const estadoValido = ['LISTA_PRODUCCION', 'EN_PRODUCCION'].includes(orden.estado) ||
+    (permitirDevolucionFinalizada && orden.estado === 'FINALIZADA');
+  if (!estadoValido || !orden.movimientoPepId) {
     throw error('La OT debe tener MP liberada a PEP y estar lista o en producción', 409);
   }
 };
@@ -227,8 +229,8 @@ const catalogos = async (ordenId, tipo, transaction) => {
   return { lotes, bodegaPep: { id: pep.id, nombre: pep.nombre } };
 };
 
-const validarDatos = async (orden, datos, transaction) => {
-  validarOrdenOperativa(orden);
+const validarDatos = async (orden, datos, transaction, permitirDevolucionFinalizada = false) => {
+  validarOrdenOperativa(orden, permitirDevolucionFinalizada && datos.tipo === 'DEVOLUCION');
   if (!['ADICIONAL', 'DEVOLUCION'].includes(datos.tipo))
     throw error('El tipo de solicitud no es válido');
   if (
@@ -405,7 +407,9 @@ const resolver = async (id, accion, observacion, usuarioId, transaction) => {
   });
   if (bodegas.length !== 2 || bodegas.some((bodega) => !bodega.estado))
     throw error('Las bodegas deben existir y estar activas', 409);
-  const datos = await validarDatos(orden, solicitud.toJSON(), transaction);
+  // Una devolución solicitada antes del cierre aún puede retirar el sobrante real de PEP.
+  // Se conservan las validaciones de lote, origen, saldo de la orden y saldo físico.
+  const datos = await validarDatos(orden, solicitud.toJSON(), transaction, true);
   const comun = {
     origen: `${origenOrden(orden)}_MP_${solicitud.tipo === 'ADICIONAL' ? 'ADICIONAL' : 'DEVOLUCION'}`,
     origenId: solicitud.id,

@@ -546,6 +546,18 @@ test('PEP: liberación, inicio, parciales FEFO, aislamiento, rollback y trazabil
   await assert.rejects(solicitar({ ...datosDevolucion, cantidad: 3 }), /saldo disponible/);
   const devolucion = await solicitar(datosDevolucion);
   const devolucionPendiente = await solicitar(datosDevolucion);
+  await assert.rejects(
+    models.sequelize.transaction((transaction) => control.prepararCierre(orden.id, transaction)),
+    /solicitudes y devoluciones de MP pendientes/,
+  );
+  await assert.rejects(
+    models.sequelize.transaction((transaction) => control.cerrarProduccion({ ordenId: orden.id, usuarioId, transaction })),
+    /solicitudes y devoluciones de MP pendientes/,
+  );
+  // Simula una orden histórica cerrada antes de atender su devolución.
+  await orden.update({ estado: 'FINALIZADA' });
+  await assert.rejects(resolver(sinReserva.id), /estar lista o en producción/);
+  await assert.rejects(solicitar(datosDevolucion), /estar lista o en producción/);
   // Un fallo al crear la entrada debe revertir la salida y dejar la solicitud pendiente.
   await pg.exec(`CREATE FUNCTION fallar_devolucion() RETURNS trigger LANGUAGE plpgsql AS $fn$
     BEGIN IF NEW.origen='OT_MP_DEVOLUCION' AND NEW.tipo_documento='EN' THEN RAISE EXCEPTION 'fallo devolución'; END IF; RETURN NEW; END $fn$;
@@ -556,7 +568,11 @@ test('PEP: liberación, inicio, parciales FEFO, aislamiento, rollback y trazabil
   assert.equal((await solicitudes.obtener(devolucion.id)).estado, 'PENDIENTE');
   await pg.exec('DROP TRIGGER fallo_devolucion ON movimientos_inventario');
   await resolver(devolucion.id);
+  await orden.reload();
+  assert.equal(orden.estado, 'FINALIZADA', 'devolver sobrantes no reabre la orden');
   await assert.rejects(resolver(devolucionPendiente.id), /saldo disponible/);
+  await assert.rejects(resolver(devolucion.id), /ya fue resuelta/);
+  await orden.update({ estado: 'EN_PRODUCCION' });
   const detalleSolicitudes = await control.obtenerDetalleControl(orden.id);
   assert.equal(detalleSolicitudes.consumosMp[0].adicionalMp, 6);
   assert.equal(detalleSolicitudes.consumosMp[0].devueltoMp, 2);
@@ -622,6 +638,9 @@ test('PEP: liberación, inicio, parciales FEFO, aislamiento, rollback y trazabil
   );
   assert.equal((await control.obtenerDetalleControl(orden.id)).consumosMp[0].saldoEstimadoPep, 0.5);
   await assert.rejects(migrationSolicitudes.down(qi), /existen solicitudes/);
+  // Los movimientos sin saldo no se ejecutan; deben rechazarse antes del cierre.
+  await resolver(sinReserva.id, 'RECHAZAR', 'Saldo ya utilizado en otra operación');
+  await resolver(devolucionPendiente.id, 'RECHAZAR', 'Devolución duplicada sin saldo suficiente');
   const preparado = await models.sequelize.transaction((transaction) =>
     control.prepararCierre(orden.id, transaction),
   );

@@ -19,19 +19,19 @@ const multipart = (req, res, next) =>
   });
 
 router.use(auth);
-router.get('/', permiso('Terceros.Ver'), ctrl.listar);
+router.get('/', permiso('Terceros.Ver', 'Proveedores.Ver'), ctrl.listar);
 router.get(
   '/:id/documentos/:documentoId/descarga',
-  permiso('Terceros.Ver'),
+  permiso('Terceros.Ver', 'Proveedores.Ver'),
   idValidator,
   param('documentoId').isUUID(),
   validar,
   ctrl.descargar,
 );
-router.get('/:id', permiso('Terceros.Ver'), idValidator, validar, ctrl.obtener);
+router.get('/:id', permiso('Terceros.Ver', 'Proveedores.Ver'), idValidator, validar, ctrl.obtener);
 router.post(
   '/',
-  permiso('Terceros.Crear'),
+  permiso('Terceros.Crear', 'Proveedores.Crear'),
   multipart,
   crearTerceroValidator,
   validar,
@@ -39,12 +39,12 @@ router.post(
 );
 router.put(
   '/:id',
-  permiso('Terceros.Editar'),
+  permiso('Terceros.Editar', 'Proveedores.Editar'),
   multipart,
   actualizarTerceroValidator,
   validar,
   ctrl.actualizar,
 );
-router.delete('/:id', permiso('Terceros.Eliminar'), idValidator, validar, ctrl.eliminar);
+router.delete('/:id', permiso('Terceros.Eliminar', 'Proveedores.Eliminar'), idValidator, validar, ctrl.eliminar);
 
 module.exports = router;

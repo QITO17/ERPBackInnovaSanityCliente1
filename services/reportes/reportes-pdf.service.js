@@ -1,7 +1,7 @@
 const path = require('path');
 const PDFDocument = require('pdfkit');
 
-const EMPRESA = 'Bombones de Pollo El Príncipe';
+const EMPRESA = 'Productos de Pollo El Príncipe';
 const LOGO = path.join(__dirname, '../../assets/reportes/logo.png');
 const AUSENTE = '—';
 const VACIO = 'Sin información relacionada';
@@ -458,4 +458,4 @@ async function crear({ titulo, usuario, criterios, horizontal = false }, escribi
   }
 }
 
-module.exports = { crear, texto, cantidad, fecha, etiqueta };
+module.exports = { crear, texto, cantidad, fecha, etiqueta, EMPRESA };

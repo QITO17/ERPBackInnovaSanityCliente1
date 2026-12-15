@@ -258,6 +258,9 @@ exports.eliminar = async (req, res, next) => {
     await producto.destroy();
     return ok(res, null, 'Producto eliminado');
   } catch (err) {
+    if (err.name === 'SequelizeForeignKeyConstraintError') {
+      return fail(res, 'El producto ya tiene documentos, inventario o fórmulas asociados. Para retirarlo del catálogo activo, edítalo y cambia su estado a Inactivo.', 409);
+    }
     return next(err);
   }
 };
