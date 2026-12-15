@@ -1,10 +1,13 @@
 const PDFDocument = require('pdfkit');
+const { EMPRESA } = require('../reportes/reportes-pdf.service');
 
 const valor = (dato) => (dato === null || dato === undefined || dato === '' ? 'Sin información' : String(dato));
 const fecha = (dato) => (dato ? new Date(dato).toLocaleString('es-CO', { timeZone: 'America/Bogota' }) : 'Sin información');
 
 const construirPdf = (informe) => {
   const doc = new PDFDocument({ size: 'A4', margin: 36, bufferPages: true });
+  doc.info.Subject = EMPRESA;
+  doc.info.Author = EMPRESA;
   const partes = [];
   const terminado = new Promise((resolve, reject) => {
     doc.on('data', (parte) => partes.push(parte));
@@ -18,6 +21,7 @@ const construirPdf = (informe) => {
   };
   const linea = (etiqueta, dato) => doc.font('Helvetica-Bold').text(`${etiqueta}: `, { continued: true }).font('Helvetica').text(valor(dato));
   const i = informe.identificacion;
+  doc.font('Helvetica-Bold').fontSize(12).fillColor('#243447').text(EMPRESA).moveDown(0.4);
   doc.font('Helvetica-Bold').fontSize(17).fillColor('#243447').text('Informe de trazabilidad y control de calidad');
   doc.font('Helvetica').fontSize(9).fillColor('#555555').text(`Generado: ${fecha(informe.metadata.generadoEn)}`);
   titulo('Identificación del lote');

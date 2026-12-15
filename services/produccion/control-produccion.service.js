@@ -591,6 +591,16 @@ const validarCalidadParaCierre = async (ordenId, transaction) => {
 };
 
 const validarBaseCierre = async (orden, transaction) => {
+  const pendientesMp = await SolicitudMovimientoOt.count({
+    where: { ordenProduccionId: orden.id, estado: { [Op.in]: ['PENDIENTE', 'APROBADA'] } },
+    transaction,
+  });
+  if (pendientesMp) {
+    throw new ControlProduccionError(
+      'Antes de cerrar la orden, resuelve las solicitudes y devoluciones de MP pendientes en Órdenes de Producción.',
+      409,
+    );
+  }
   if (orden.movimientoEntradaId || orden.movimientoEntrada) {
     throw new ControlProduccionError('Esta OT ya tiene una entrada de producto terminado', 409);
   }
