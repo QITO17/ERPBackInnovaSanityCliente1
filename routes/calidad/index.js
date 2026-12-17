@@ -1,4 +1,5 @@
 const { Router } = require('express');
+const { body: validarBody } = require('express-validator');
 const auth = require('../../middleware/auth');
 const registrarCrud = require('./registrarCrud');
 const catalogos = require('../../validators/calidad/catalogos.validator');
@@ -835,7 +836,6 @@ const respuesta = require('../../controllers/calidad/respuesta-inspeccion.contro
 const respuestaChecklist = require('../../controllers/calidad/respuesta-checklist.controller');
 const accesoInspeccion = require('../../services/calidad/acceso-inspeccion.service');
 const asignacionInspector = require('../../controllers/calidad/asignacion-inspector.controller');
-const { body: validarBody } = require('express-validator');
 /**
  * @swagger
  * /api/calidad/produccion/formatos:

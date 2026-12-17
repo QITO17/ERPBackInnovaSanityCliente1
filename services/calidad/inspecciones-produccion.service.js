@@ -76,6 +76,7 @@ const formatosPublicados = async () => {
 
 const listarInspecciones = async (ordenId, alcance = {}) => {
   await obtenerOrden(ordenId);
+  const restringir = Boolean(alcance.usuarioId) && !alcance.puedeSupervisar;
   const inspecciones = await Inspeccion.findAll({
     where: { ordenProduccionId: ordenId },
     include: [
@@ -92,9 +93,9 @@ const listarInspecciones = async (ordenId, alcance = {}) => {
         as: 'asignacionesInspectores',
         where: {
           fechaRetiro: null,
-          ...(!alcance.puedeSupervisar ? { usuarioId: alcance.usuarioId } : {}),
+          ...(restringir ? { usuarioId: alcance.usuarioId } : {}),
         },
-        required: !alcance.puedeSupervisar,
+        required: restringir,
       },
     ],
     order: [['fechaInicio', 'DESC']],

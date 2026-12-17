@@ -76,6 +76,7 @@ test('PEP: liberación, inicio, parciales FEFO, aislamiento, rollback y trazabil
     'OrdenProduccionSimulacionDetalle',
     'OrdenProduccionSimulacionLote',
     'Inspeccion',
+    'InspectorInspeccion',
     'Desviacion',
   ];
   for (const name of names) {
