@@ -758,6 +758,22 @@ router.get(
 );
 router.get('/programaciones', permiso('calidad.ver'), programacion.listar);
 router.get(
+  '/programaciones/:id/inspectores',
+  permiso('inspecciones.asignar'),
+  programaciones.idValidator,
+  validar,
+  programacion.listarInspectores,
+);
+router.put(
+  '/programaciones/:id/inspectores',
+  permiso('inspecciones.asignar'),
+  programaciones.idValidator,
+  validarBody('usuarioIds').isArray(),
+  validarBody('usuarioIds.*').isUUID(),
+  validar,
+  programacion.reemplazarInspectores,
+);
+router.get(
   '/programaciones/:id',
   permiso('calidad.ver'),
   programaciones.idValidator,

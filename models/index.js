@@ -835,6 +835,12 @@ db.DiaProgramacion.belongsTo(db.ProgramacionFormato, {
   foreignKey: 'programacionFormatoId',
   as: 'programacion',
 });
+db.ProgramacionFormato.hasMany(db.InspectorProgramacion, { foreignKey: 'programacionId', as: 'inspectoresAsignados' });
+db.ProgramacionFormato.hasMany(db.InspectorProgramacion, { foreignKey: 'programacionId', as: 'alcanceProgramacion' });
+db.InspectorProgramacion.belongsTo(db.ProgramacionFormato, { foreignKey: 'programacionId', as: 'programacion' });
+db.InspectorProgramacion.belongsTo(db.Usuario, { foreignKey: 'usuarioId', as: 'inspector' });
+db.InspectorProgramacion.belongsTo(db.Usuario, { foreignKey: 'asignadoPor', as: 'asignador' });
+db.InspectorProgramacion.belongsTo(db.Usuario, { foreignKey: 'retiradoPor', as: 'retirador' });
 
 db.UnidadMedida.hasMany(db.ParametroCalidad, {
   foreignKey: 'unidadMedidaId',

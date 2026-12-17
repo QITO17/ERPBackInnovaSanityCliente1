@@ -9,6 +9,9 @@ const {
   Usuario,
   Desviacion,
   FormatoLugarInspeccion,
+  ProgramacionFormato,
+  InspectorProgramacion,
+  InspectorInspeccion,
 } = require('../../models');
 const { ok, created, fail } = require('../../utils/response');
 const { ApiError } = require('../../utils/ApiError');
@@ -44,6 +47,19 @@ exports.crear = async (req, res, next) => {
   try {
     const formatoCalidadId = dato(req.body, 'formatoCalidadId', 'formato_calidad_id');
     const lugarInspeccionId = dato(req.body, 'lugarInspeccionId', 'lugar_inspeccion_id');
+    const programacionId = dato(req.body, 'programacionId', 'programacion_id');
+    let asignacionesProgramadas = [];
+    if (programacionId) {
+      const programacion = await ProgramacionFormato.findByPk(programacionId, { transaction });
+      if (!programacion || programacion.formatoCalidadId !== formatoCalidadId)
+        throw new ApiError('Programación no encontrada', 404);
+      asignacionesProgramadas = await InspectorProgramacion.findAll({
+        where: { programacionId, fechaRetiro: null }, transaction,
+      });
+      const global = req.permisos.includes('inspecciones.supervisar') || req.permisos.includes('inspecciones.asignar');
+      if (!global && !asignacionesProgramadas.some((a) => a.usuarioId === req.usuario.id))
+        throw new ApiError('Programación no encontrada', 404);
+    }
     const version = await VersionFormato.findOne({
       where: { formatoCalidadId, estadoVersion: 'PUBLICADO' },
       transaction,
@@ -89,7 +105,16 @@ exports.crear = async (req, res, next) => {
       },
       { transaction },
     );
-    await asignarCreador(inspeccion.id, req.usuario.id, transaction);
+    if (programacionId && asignacionesProgramadas.length) {
+      await InspectorInspeccion.bulkCreate(asignacionesProgramadas.map((a) => ({
+        inspeccionId: inspeccion.id,
+        usuarioId: a.usuarioId,
+        asignadoPor: req.usuario.id,
+        fechaAsignacion: new Date(),
+      })), { transaction });
+    } else {
+      await asignarCreador(inspeccion.id, req.usuario.id, transaction);
+    }
     const creada = await Inspeccion.findByPk(inspeccion.id, {
       include: [...includeBasico, ...includeAsignaciones(req, true)],
       transaction,

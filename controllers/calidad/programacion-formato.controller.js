@@ -6,6 +6,8 @@ const {
   FormatoCalidad,
   VersionFormato,
   Inspeccion,
+  InspectorProgramacion,
+  Usuario,
 } = require('../../models');
 const { ok, created, fail } = require('../../utils/response');
 const { ApiError } = require('../../utils/ApiError');
@@ -14,7 +16,11 @@ const { includeAsignaciones } = require('../../services/calidad/acceso-inspeccio
 const include = [
   { model: FormatoCalidad, as: 'formato' },
   { model: DiaProgramacion, as: 'dias' },
+  { model: InspectorProgramacion, as: 'inspectoresAsignados', where: { fechaRetiro: null }, required: false,
+    include: [{ model: Usuario, as: 'inspector', attributes: ['id', 'nombre', 'correo'] }] },
 ];
+
+const alcanceGlobal = (req) => req.permisos.includes('inspecciones.supervisar') || req.permisos.includes('inspecciones.asignar');
 
 const normalizarDias = (dias) => [...new Set((dias || []).map(Number))].sort((a, b) => a - b);
 
@@ -143,6 +149,10 @@ exports.pendientes = async (req, res, next) => {
             },
           ],
         },
+        { model: InspectorProgramacion, as: 'inspectoresAsignados', where: { fechaRetiro: null }, required: false,
+          include: [{ model: Usuario, as: 'inspector', attributes: ['id', 'nombre', 'correo'] }] },
+        ...(!alcanceGlobal(req) ? [{ model: InspectorProgramacion, as: 'alcanceProgramacion',
+          where: { usuarioId: req.usuario.id, fechaRetiro: null }, required: true, attributes: [] }] : []),
       ],
       order: [['horaProgramada', 'ASC']],
     });
@@ -169,4 +179,34 @@ exports.pendientes = async (req, res, next) => {
   } catch (error) {
     return next(error);
   }
+};
+
+exports.listarInspectores = async (req, res, next) => {
+  try {
+    const programacion = await ProgramacionFormato.findByPk(req.params.id);
+    if (!programacion) return fail(res, 'Programación no encontrada', 404);
+    return ok(res, await InspectorProgramacion.findAll({
+      where: { programacionId: req.params.id, fechaRetiro: null },
+      include: [{ model: Usuario, as: 'inspector', attributes: ['id', 'nombre', 'correo'] }],
+      order: [['fechaAsignacion', 'ASC']],
+    }));
+  } catch (error) { return next(error); }
+};
+
+exports.reemplazarInspectores = async (req, res, next) => {
+  const transaction = await sequelize.transaction();
+  try {
+    const programacion = await ProgramacionFormato.findByPk(req.params.id, { transaction, lock: transaction.LOCK.UPDATE });
+    if (!programacion) throw new ApiError('Programación no encontrada', 404);
+    const ids = req.body.usuarioIds;
+    if (new Set(ids).size !== ids.length) throw new ApiError('No se permiten inspectores duplicados', 422);
+    const usuarios = ids.length ? await Usuario.findAll({ where: { id: { [Op.in]: ids }, estado: true }, attributes: ['id'], transaction }) : [];
+    if (usuarios.length !== ids.length) throw new ApiError('Uno o más inspectores no existen o están inactivos', 422);
+    const actuales = await InspectorProgramacion.findAll({ where: { programacionId: programacion.id, fechaRetiro: null }, transaction, lock: transaction.LOCK.UPDATE });
+    const deseados = new Set(ids); const actualesIds = new Set(actuales.map((a) => a.usuarioId)); const ahora = new Date();
+    for (const asignacion of actuales) if (!deseados.has(asignacion.usuarioId)) await asignacion.update({ retiradoPor: req.usuario.id, fechaRetiro: ahora }, { transaction });
+    for (const usuarioId of ids) if (!actualesIds.has(usuarioId)) await InspectorProgramacion.create({ programacionId: programacion.id, usuarioId, asignadoPor: req.usuario.id, fechaAsignacion: ahora }, { transaction });
+    await transaction.commit();
+    return exports.listarInspectores(req, res, next);
+  } catch (error) { await transaction.rollback(); return next(error); }
 };

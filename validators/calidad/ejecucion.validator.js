@@ -25,6 +25,7 @@ exports.listarInspeccionesValidator = [
 exports.crearInspeccionValidator = [
   uuidEnBody('formatoCalidadId', 'formato_calidad_id'),
   uuidEnBody('lugarInspeccionId', 'lugar_inspeccion_id'),
+  uuidEnBody('programacionId', 'programacion_id', true),
   body('observaciones').optional({ nullable: true }).isString(),
 ];
 exports.actualizarInspeccionValidator = [
