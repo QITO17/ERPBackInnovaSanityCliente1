@@ -60,15 +60,11 @@ module.exports = {
         { ...options, replacements: { permisos } },
       );
 
-      await queryInterface.sequelize.query(
-        `DELETE FROM role_permissions
-         WHERE permiso_id IN (SELECT id FROM permissions WHERE nombre NOT IN (:permisos))`,
-        { ...options, replacements: { permisos } },
-      );
-      await queryInterface.sequelize.query(
-        'DELETE FROM permissions WHERE nombre NOT IN (:permisos)',
-        { ...options, replacements: { permisos } },
-      );
+      // La sincronización es deliberadamente aditiva. Un permiso puede no
+      // aparecer en una ruta porque se usa dentro de un servicio o porque es
+      // una extensión instalada en otro entorno. Eliminarlo aquí revocaría
+      // roles válidos durante un despliegue. Los respaldos se conservan como
+      // evidencia, pero esta migración nunca elimina permisos ni relaciones.
     });
   },
 

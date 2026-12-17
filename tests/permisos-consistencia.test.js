@@ -33,7 +33,7 @@ test('la migración de sincronización usa el mismo inventario que las rutas', (
     'utf8',
   );
   assert.match(migracion, /permisosDeRutas/);
-  assert.match(migracion, /DELETE FROM permissions WHERE nombre NOT IN/);
+  assert.match(migracion, /ON CONFLICT \(nombre\) DO UPDATE/);
 });
 
 test('Recepción usa endpoints contextuales sin abrir los CRUD de catálogos', () => {
@@ -100,4 +100,14 @@ test('la migración restaurativa no elimina permisos ni asignaciones', () => {
   );
   assert.match(migracion, /permissions_obsoletos_backup_20261215/);
   assert.doesNotMatch(migracion, /DELETE FROM (?:permissions|role_permissions)/);
+});
+
+test('la sincronización de permisos pendiente es aditiva y no revoca roles', () => {
+  const contenido = fs.readFileSync(
+    path.join(__dirname, '../database/migrations/20261215000001-sincronizar-permisos-rutas.js'),
+    'utf8',
+  );
+  const up = contenido.slice(contenido.indexOf('async up'), contenido.indexOf('async down'));
+  assert.doesNotMatch(up, /DELETE\s+FROM\s+role_permissions/i);
+  assert.doesNotMatch(up, /DELETE\s+FROM\s+permissions/i);
 });
