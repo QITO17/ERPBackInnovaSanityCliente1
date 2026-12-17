@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const raiz = path.resolve(__dirname, '..');
+const { permisosInternos } = require('../config/permission-catalog');
 
 const listarJs = (directorio) =>
   fs.readdirSync(directorio, { withFileTypes: true }).flatMap((entrada) => {
@@ -26,6 +27,7 @@ const permisosDeRutas = () => {
   for (const prefijo of ['calidad', 'reglas']) {
     for (const accion of ['ver', 'crear', 'editar', 'eliminar']) permisos.add(`${prefijo}.${accion}`);
   }
+  for (const permiso of permisosInternos) permisos.add(permiso);
   return [...permisos].sort();
 };
 

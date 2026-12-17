@@ -82,6 +82,16 @@ router.get('/condiciones-termicas', permiso('Productos.Ver'), ctrl.listarCondici
  *         description: Ya existe una familia con ese nombre
  */
 router.get('/familias-mp-carnicas', permiso('Productos.Ver'), ctrl.listarFamiliasMpCarnicas);
+router.get(
+  '/referencias/categorias',
+  permiso('Productos.Ver', 'Productos.Crear', 'Productos.Editar'),
+  require('../../controllers/recepcion/categoriaProducto.controller').listar,
+);
+router.get(
+  '/referencias/unidades-medida',
+  permiso('Productos.Ver', 'Productos.Crear', 'Productos.Editar'),
+  require('../../controllers/recepcion/unidadMedida.controller').listar,
+);
 router.post(
   '/familias-mp-carnicas',
   permiso('Productos.Crear'),

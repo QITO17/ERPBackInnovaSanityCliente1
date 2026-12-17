@@ -20,7 +20,10 @@ exports.formatos = async (_req, res, next) => {
 
 exports.contexto = async (req, res, next) => {
   try {
-    return ok(res, await obtenerContexto(req.params.ordenId));
+    return ok(res, await obtenerContexto(req.params.ordenId, {
+      usuarioId: req.usuario.id,
+      puedeSupervisar: req.permisos.includes('inspecciones.supervisar'),
+    }));
   } catch (error) {
     return next(error);
   }
@@ -28,7 +31,10 @@ exports.contexto = async (req, res, next) => {
 
 exports.inspecciones = async (req, res, next) => {
   try {
-    return ok(res, await listarInspecciones(req.params.ordenId));
+    return ok(res, await listarInspecciones(req.params.ordenId, {
+      usuarioId: req.usuario.id,
+      puedeSupervisar: req.permisos.includes('inspecciones.supervisar'),
+    }));
   } catch (error) {
     return next(error);
   }

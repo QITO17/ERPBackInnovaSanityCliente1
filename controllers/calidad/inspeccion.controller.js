@@ -23,6 +23,10 @@ const {
   cerrarVencidas,
   validarEditable,
 } = require('../../services/calidad/bloqueo-diario.service');
+const {
+  includeAsignaciones,
+  asignarCreador,
+} = require('../../services/calidad/acceso-inspeccion.service');
 
 const dato = (body, camel, snake) => body[camel] ?? body[snake];
 const includeBasico = [
@@ -85,8 +89,9 @@ exports.crear = async (req, res, next) => {
       },
       { transaction },
     );
+    await asignarCreador(inspeccion.id, req.usuario.id, transaction);
     const creada = await Inspeccion.findByPk(inspeccion.id, {
-      include: includeBasico,
+      include: [...includeBasico, ...includeAsignaciones(req, true)],
       transaction,
     });
     await transaction.commit();
@@ -109,7 +114,7 @@ exports.listar = async (req, res, next) => {
     }
     const inspecciones = await Inspeccion.findAll({
       where,
-      include: includeBasico,
+      include: [...includeBasico, ...includeAsignaciones(req)],
       order: [['fechaInicio', 'DESC']],
     });
     const hoy = new Date().toISOString().slice(0, 10);
@@ -125,7 +130,7 @@ exports.listar = async (req, res, next) => {
   }
 };
 
-exports.pendientes = async (_req, res, next) => {
+exports.pendientes = async (req, res, next) => {
   try {
     await cerrarVencidas();
     const hoy = await fechaActual();
@@ -136,7 +141,7 @@ exports.pendientes = async (_req, res, next) => {
           { fechaInspeccion: { [Op.lt]: hoy }, estado: 'CERRADA_INCOMPLETA' },
         ],
       },
-      include: includeBasico,
+      include: [...includeBasico, ...includeAsignaciones(req)],
       order: [['fechaInspeccion', 'ASC']],
     });
     return ok(
@@ -150,7 +155,9 @@ exports.pendientes = async (_req, res, next) => {
 
 exports.obtener = async (req, res, next) => {
   try {
-    const inspeccion = await Inspeccion.findByPk(req.params.id, { include: includeBasico });
+    const inspeccion = await Inspeccion.findByPk(req.params.id, {
+      include: [...includeBasico, ...includeAsignaciones(req, true)],
+    });
     if (!inspeccion) return fail(res, 'Inspección no encontrada', 404);
     await cerrarSiVencida(inspeccion);
     return ok(res, inspeccion);

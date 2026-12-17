@@ -7,6 +7,8 @@ const {
   RespuestaElementoChecklist,
   AccionCorrectiva,
   TipoAccion,
+  Inspeccion,
+  InspectorInspeccion,
 } = require('../../models');
 const { ok, fail } = require('../../utils/response');
 
@@ -27,9 +29,26 @@ exports.listar = async (req, res, next) => {
     const where = {};
     if (req.query.estado) where.estado = req.query.estado;
     if (req.query.inspeccion_id) where.inspeccionId = req.query.inspeccion_id;
+    const alcance = req.permisos.includes('inspecciones.supervisar') ? null : {
+      model: Inspeccion,
+      as: 'inspeccion',
+      required: true,
+      include: [{
+        model: InspectorInspeccion,
+        as: 'asignacionesInspectores',
+        where: { usuarioId: req.usuario.id, fechaRetiro: null },
+        required: true,
+        attributes: [],
+      }],
+      attributes: [],
+    };
     return ok(
       res,
-      await Desviacion.findAll({ where, include, order: [['fechaDeteccion', 'DESC']] }),
+      await Desviacion.findAll({
+        where,
+        include: [...include, ...(alcance ? [alcance] : [])],
+        order: [['fechaDeteccion', 'DESC']],
+      }),
     );
   } catch (error) {
     return next(error);
@@ -40,6 +59,9 @@ exports.obtener = async (req, res, next) => {
   try {
     const desviacion = await Desviacion.findByPk(req.params.id, { include });
     if (!desviacion) return fail(res, 'Desviación no encontrada', 404);
+    if (!(await require('../../services/calidad/acceso-inspeccion.service').tieneAcceso(req, desviacion.inspeccionId))) {
+      return fail(res, 'Desviación no encontrada', 404);
+    }
     return ok(res, desviacion);
   } catch (error) {
     return next(error);
@@ -50,6 +72,9 @@ exports.actualizar = async (req, res, next) => {
   try {
     const desviacion = await Desviacion.findByPk(req.params.id);
     if (!desviacion) return fail(res, 'Desviación no encontrada', 404);
+    if (!(await require('../../services/calidad/acceso-inspeccion.service').tieneAcceso(req, desviacion.inspeccionId))) {
+      return fail(res, 'Desviación no encontrada', 404);
+    }
     if (desviacion.estado === 'CERRADA')
       return fail(res, 'No se puede editar una desviación cerrada', 409);
     await desviacion.update({
@@ -66,6 +91,9 @@ exports.cerrar = async (req, res, next) => {
   try {
     const desviacion = await Desviacion.findByPk(req.params.id);
     if (!desviacion) return fail(res, 'Desviación no encontrada', 404);
+    if (!(await require('../../services/calidad/acceso-inspeccion.service').tieneAcceso(req, desviacion.inspeccionId))) {
+      return fail(res, 'Desviación no encontrada', 404);
+    }
     if (desviacion.estado === 'CERRADA') return fail(res, 'La desviación ya está cerrada', 409);
     const abiertas = await AccionCorrectiva.count({
       where: { desviacionId: desviacion.id, estado: { [Op.ne]: 'CERRADA' } },

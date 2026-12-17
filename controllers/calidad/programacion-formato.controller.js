@@ -9,6 +9,7 @@ const {
 } = require('../../models');
 const { ok, created, fail } = require('../../utils/response');
 const { ApiError } = require('../../utils/ApiError');
+const { includeAsignaciones } = require('../../services/calidad/acceso-inspeccion.service');
 
 const include = [
   { model: FormatoCalidad, as: 'formato' },
@@ -149,6 +150,7 @@ exports.pendientes = async (req, res, next) => {
     const inspecciones = versionIds.length
       ? await Inspeccion.findAll({
           where: { versionFormatoId: versionIds, fechaInspeccion: fecha },
+          include: includeAsignaciones(req),
         })
       : [];
     const porVersion = new Map(inspecciones.map((item) => [item.versionFormatoId, item]));

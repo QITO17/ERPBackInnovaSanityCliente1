@@ -817,6 +817,9 @@ router.post(
 );
 const respuesta = require('../../controllers/calidad/respuesta-inspeccion.controller');
 const respuestaChecklist = require('../../controllers/calidad/respuesta-checklist.controller');
+const accesoInspeccion = require('../../services/calidad/acceso-inspeccion.service');
+const asignacionInspector = require('../../controllers/calidad/asignacion-inspector.controller');
+const { body: validarBody } = require('express-validator');
 /**
  * @swagger
  * /api/calidad/produccion/formatos:
@@ -863,6 +866,11 @@ router.post(
 );
 router.get('/inspecciones/pendientes', permiso('inspecciones.ver'), inspeccion.pendientes);
 router.get(
+  '/inspecciones/inspectores-disponibles',
+  permiso('inspecciones.asignar'),
+  asignacionInspector.usuariosDisponibles,
+);
+router.get(
   '/inspecciones',
   permiso('inspecciones.ver'),
   ejecucion.listarInspeccionesValidator,
@@ -881,13 +889,32 @@ router.get(
   permiso('inspecciones.ver'),
   ejecucion.idValidator,
   validar,
+  accesoInspeccion.exigirAcceso,
   inspeccion.obtenerCompleta,
+);
+router.get(
+  '/inspecciones/:id/inspectores',
+  permiso('inspecciones.ver', 'inspecciones.asignar'),
+  ejecucion.idValidator,
+  validar,
+  accesoInspeccion.exigirAcceso,
+  asignacionInspector.listar,
+);
+router.put(
+  '/inspecciones/:id/inspectores',
+  permiso('inspecciones.asignar'),
+  ejecucion.idValidator,
+  validarBody('usuarioIds').isArray({ min: 0, max: 100 }),
+  validarBody('usuarioIds.*').isUUID(),
+  validar,
+  asignacionInspector.reemplazar,
 );
 router.post(
   '/inspecciones/:id/respuestas',
   permiso('inspecciones.editar'),
   ejecucion.guardarRespuestasValidator,
   validar,
+  accesoInspeccion.exigirAcceso,
   respuesta.guardarRespuestas,
 );
 router.post(
@@ -895,6 +922,7 @@ router.post(
   permiso('inspecciones.editar'),
   ejecucion.guardarChecklistValidator,
   validar,
+  accesoInspeccion.exigirAcceso,
   respuestaChecklist.guardar,
 );
 router.post(
@@ -902,6 +930,7 @@ router.post(
   permiso('inspecciones.editar'),
   ejecucion.idValidator,
   validar,
+  accesoInspeccion.exigirAcceso,
   inspeccion.completar,
 );
 router.post(
@@ -909,6 +938,7 @@ router.post(
   permiso('inspecciones.cerrar'),
   ejecucion.idValidator,
   validar,
+  accesoInspeccion.exigirAcceso,
   inspeccion.cerrar,
 );
 router.get(
@@ -916,6 +946,7 @@ router.get(
   permiso('inspecciones.ver'),
   ejecucion.idValidator,
   validar,
+  accesoInspeccion.exigirAcceso,
   inspeccion.obtener,
 );
 router.put(
@@ -923,6 +954,7 @@ router.put(
   permiso('inspecciones.editar'),
   ejecucion.actualizarInspeccionValidator,
   validar,
+  accesoInspeccion.exigirAcceso,
   inspeccion.actualizar,
 );
 
@@ -1014,6 +1046,7 @@ router.post(
 );
 router.post(
   '/acciones-correctivas/:id/cerrar',
+  permiso('acciones_correctivas.editar'),
   ejecucion.cerrarAccionValidator,
   validar,
   accionCorrectiva.cerrarAccion,

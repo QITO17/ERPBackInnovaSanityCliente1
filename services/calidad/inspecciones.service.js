@@ -30,6 +30,7 @@ const {
   RespuestaElementoChecklist,
   OrdenProduccion,
   Producto,
+  InspectorInspeccion,
 } = require('../../models');
 
 const usuarioPublico = ['id', 'nombre', 'correo'];
@@ -44,6 +45,13 @@ const obtenerCompleta = async (id, transaction) => {
       },
       { model: Usuario, as: 'iniciador', attributes: usuarioPublico },
       { model: Usuario, as: 'cerrador', attributes: usuarioPublico },
+      {
+        model: InspectorInspeccion,
+        as: 'asignacionesInspectores',
+        where: { fechaRetiro: null },
+        required: false,
+        include: [{ model: Usuario, as: 'inspector', attributes: usuarioPublico }],
+      },
       { model: OrdenProduccion, as: 'ordenProduccion', attributes: ['id', 'numero', 'fecha'] },
       {
         model: Producto,

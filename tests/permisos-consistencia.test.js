@@ -35,3 +35,69 @@ test('la migración de sincronización usa el mismo inventario que las rutas', (
   assert.match(migracion, /permisosDeRutas/);
   assert.match(migracion, /DELETE FROM permissions WHERE nombre NOT IN/);
 });
+
+test('Recepción usa endpoints contextuales sin abrir los CRUD de catálogos', () => {
+  const ruta = fs.readFileSync(
+    path.resolve(__dirname, '../routes/recepcion/recepcion.routes.js'),
+    'utf8',
+  );
+  for (const referencia of [
+    'proveedores',
+    'productos',
+    'unidades-medida',
+    'vehiculos',
+    'bodegas',
+    'lugares-area',
+    'categorias-producto',
+  ]) {
+    assert.match(ruta, new RegExp(`'/referencias/${referencia}'`));
+  }
+  assert.match(
+    ruta,
+    /const permisoReferencias = permiso\('Recepcion\.Ver', 'Recepcion\.Crear', 'Recepcion\.Editar'\)/,
+  );
+
+  const proveedores = fs.readFileSync(
+    path.resolve(__dirname, '../routes/recepcion/proveedor.routes.js'),
+    'utf8',
+  );
+  assert.match(proveedores, /router\.get\('\/', permiso\('Proveedores\.Ver'\)/);
+  assert.doesNotMatch(proveedores, /Recepcion\.Referencias\.Ver/);
+});
+
+test('cada dependencia transversal usa permisos del módulo consumidor', () => {
+  const casos = [
+    ['recepcion/producto.routes.js', "permiso('Productos.Ver', 'Productos.Crear', 'Productos.Editar')"],
+    ['recepcion/vehiculos.routes.js', "permiso('Vehiculos.Ver', 'Vehiculos.Crear', 'Vehiculos.Editar')"],
+    ['usuario.routes.js', "permiso('Usuarios.Ver', 'Usuarios.Crear', 'Usuarios.Editar')"],
+  ];
+  for (const [archivo, politica] of casos) {
+    const ruta = fs.readFileSync(path.resolve(__dirname, '../routes', archivo), 'utf8');
+    assert.ok(ruta.includes(politica));
+  }
+});
+
+test('los permisos internos forman parte del catálogo aunque no sean middleware de ruta', () => {
+  const permisos = permisosDeRutas();
+  assert.ok(permisos.includes('produccion.cambiar_bodega_destino'));
+});
+
+test('cerrar una acción correctiva no queda solo con autenticación', () => {
+  const ruta = fs.readFileSync(
+    path.resolve(__dirname, '../routes/calidad/index.js'),
+    'utf8',
+  );
+  assert.match(
+    ruta,
+    /'\/acciones-correctivas\/:id\/cerrar',[\s\S]*?permiso\('acciones_correctivas\.editar'\)/,
+  );
+});
+
+test('la migración restaurativa no elimina permisos ni asignaciones', () => {
+  const migracion = fs.readFileSync(
+    path.resolve(__dirname, '../database/migrations/20261216000002-restaurar-permisos-internos.js'),
+    'utf8',
+  );
+  assert.match(migracion, /permissions_obsoletos_backup_20261215/);
+  assert.doesNotMatch(migracion, /DELETE FROM (?:permissions|role_permissions)/);
+});

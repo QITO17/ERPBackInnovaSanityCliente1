@@ -13,7 +13,11 @@ router.get(
 );
 
 const calidad = Router();
-calidad.use(auth, permiso('reportes.trazabilidad_calidad.ver'));
+calidad.use(
+  auth,
+  permiso('reportes.trazabilidad_calidad.ver'),
+  permiso('inspecciones.supervisar'),
+);
 calidad.get('/catalogos', controller.catalogos);
 calidad.get('/pdf', controller.pdfCalidad);
 calidad.get('/', controller.consultar);

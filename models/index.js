@@ -1048,6 +1048,25 @@ db.Usuario.hasMany(db.Inspeccion, { foreignKey: 'iniciadaPor', as: 'inspecciones
 db.Inspeccion.belongsTo(db.Usuario, { foreignKey: 'iniciadaPor', as: 'iniciador' });
 db.Usuario.hasMany(db.Inspeccion, { foreignKey: 'cerradaPor', as: 'inspeccionesCerradas' });
 db.Inspeccion.belongsTo(db.Usuario, { foreignKey: 'cerradaPor', as: 'cerrador' });
+db.Inspeccion.hasMany(db.InspectorInspeccion, {
+  foreignKey: 'inspeccionId',
+  as: 'asignacionesInspectores',
+});
+db.Inspeccion.hasMany(db.InspectorInspeccion, {
+  foreignKey: 'inspeccionId',
+  as: 'alcanceInspector',
+});
+db.InspectorInspeccion.belongsTo(db.Inspeccion, {
+  foreignKey: 'inspeccionId',
+  as: 'inspeccion',
+});
+db.Usuario.hasMany(db.InspectorInspeccion, {
+  foreignKey: 'usuarioId',
+  as: 'inspeccionesAsignadas',
+});
+db.InspectorInspeccion.belongsTo(db.Usuario, { foreignKey: 'usuarioId', as: 'inspector' });
+db.InspectorInspeccion.belongsTo(db.Usuario, { foreignKey: 'asignadoPor', as: 'asignador' });
+db.InspectorInspeccion.belongsTo(db.Usuario, { foreignKey: 'retiradoPor', as: 'retirador' });
 db.OrdenProduccion.hasMany(db.Inspeccion, {
   foreignKey: 'ordenProduccionId',
   as: 'inspeccionesCalidad',

@@ -41,23 +41,12 @@ const { Usuario, Rol, Permiso } = require('../models');
 
 /*
 |--------------------------------------------------------------------------
-| CACHE DE PERMISOS POR ROL
+| RESOLUCIÓN DE PERMISOS POR ROL
 |--------------------------------------------------------------------------
-| Evita consultar los permisos del mismo rol en cada petición.
-|
-| Estructura:
-| {
-|   rolId: {
-|     permisos: ['Usuarios.Ver', 'Roles.Ver'],
-|     expiresAt: 123456789
-|   }
-| }
+| Se consulta en cada petición para que las revocaciones sean inmediatas y
+| consistentes en despliegues con varias instancias.
 |
 */
-
-const permisosCache = new Map();
-
-const CACHE_TTL = 60 * 1000; // 60 segundos
 
 /*
 |--------------------------------------------------------------------------
@@ -66,15 +55,6 @@ const CACHE_TTL = 60 * 1000; // 60 segundos
 */
 
 const obtenerPermisosRol = async (rolId) => {
-  const ahora = Date.now();
-
-  const cache = permisosCache.get(rolId);
-
-  // Si existe y todavía está vigente
-  if (cache && cache.expiresAt > ahora) {
-    return cache.permisos;
-  }
-
   /*
   |--------------------------------------------------------------------------
   | Consulta únicamente permisos
@@ -101,20 +81,7 @@ const obtenerPermisosRol = async (rolId) => {
     },
   });
 
-  const nombresPermisos = permisos.map((permiso) => permiso.nombre);
-
-  /*
-  |--------------------------------------------------------------------------
-  | Guardar en cache
-  |--------------------------------------------------------------------------
-  */
-
-  permisosCache.set(rolId, {
-    permisos: nombresPermisos,
-    expiresAt: ahora + CACHE_TTL,
-  });
-
-  return nombresPermisos;
+  return permisos.map((permiso) => permiso.nombre);
 };
 
 /*
@@ -245,23 +212,19 @@ module.exports = async (req, res, next) => {
 
 /*
 |--------------------------------------------------------------------------
-| LIMPIAR CACHE
+| COMPATIBILIDAD DE INVALIDACIÓN
 |--------------------------------------------------------------------------
 |
-| Esto nos servirá posteriormente cuando:
-|
-| - Se actualicen permisos
-| - Se elimine un permiso
-| - Se modifique un rol
+| Los controladores existentes llaman esta función. Se conserva como no-op
+| porque ya no existe caché local.
 |
 */
 
 module.exports.limpiarCachePermisos = (rolId) => {
-  if (rolId) {
-    permisosCache.delete(rolId);
-
-    return;
-  }
-
-  permisosCache.clear();
+  // Compatibilidad con los controladores existentes. Los permisos se resuelven
+  // en cada petición, por lo que la revocación es inmediata y consistente
+  // incluso cuando existen varias instancias del backend.
+  void rolId;
 };
+
+module.exports.obtenerPermisosRol = obtenerPermisosRol;

@@ -16,6 +16,27 @@ const router = Router();
 
 router.use(auth);
 
+// Catálogos de solo lectura propios del contexto de Recepción. Estos endpoints
+// evitan reutilizar las rutas administrativas de otros módulos.
+const referencias = {
+  proveedores: require('../../controllers/recepcion/proveedores.controller').listar,
+  productos: require('../../controllers/recepcion/productos.controller').listar,
+  unidades: require('../../controllers/recepcion/unidadMedida.controller').listar,
+  vehiculos: require('../../controllers/recepcion/vehiculo.controller').listar,
+  bodegas: require('../../controllers/Inventario/bodega.controller').listar,
+  lugares: require('../../controllers/recepcion/lugarArea.controller').listar,
+  categorias: require('../../controllers/recepcion/categoriaProducto.controller').listar,
+};
+
+const permisoReferencias = permiso('Recepcion.Ver', 'Recepcion.Crear', 'Recepcion.Editar');
+router.get('/referencias/proveedores', permisoReferencias, referencias.proveedores);
+router.get('/referencias/productos', permisoReferencias, referencias.productos);
+router.get('/referencias/unidades-medida', permisoReferencias, referencias.unidades);
+router.get('/referencias/vehiculos', permisoReferencias, referencias.vehiculos);
+router.get('/referencias/bodegas', permisoReferencias, referencias.bodegas);
+router.get('/referencias/lugares-area', permisoReferencias, referencias.lugares);
+router.get('/referencias/categorias-producto', permisoReferencias, referencias.categorias);
+
 const documentos = require('../../controllers/recepcion/documentoRecepcion.controller');
 const { upload } = require('../../services/calidad/almacenamiento-evidencias.service');
 router.post(

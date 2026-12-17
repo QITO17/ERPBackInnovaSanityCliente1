@@ -11,6 +11,7 @@ const {
   Usuario,
   VersionFormato,
   SolicitudInspeccionProduccion,
+  InspectorInspeccion,
 } = require('../../models');
 const { obtenerEstadoCalidad } = require('../produccion/estado-calidad.service');
 const { ApiError } = require('../../utils/ApiError');
@@ -73,7 +74,7 @@ const formatosPublicados = async () => {
   });
 };
 
-const listarInspecciones = async (ordenId) => {
+const listarInspecciones = async (ordenId, alcance = {}) => {
   await obtenerOrden(ordenId);
   const inspecciones = await Inspeccion.findAll({
     where: { ordenProduccionId: ordenId },
@@ -86,6 +87,15 @@ const listarInspecciones = async (ordenId) => {
       { model: Producto, as: 'producto', include: [{ model: UnidadMedida, as: 'unidadMedida' }] },
       { model: Usuario, as: 'iniciador', attributes: usuarioPublico },
       { model: Desviacion, as: 'desviaciones', attributes: ['id'], required: false },
+      {
+        model: InspectorInspeccion,
+        as: 'asignacionesInspectores',
+        where: {
+          fechaRetiro: null,
+          ...(!alcance.puedeSupervisar ? { usuarioId: alcance.usuarioId } : {}),
+        },
+        required: !alcance.puedeSupervisar,
+      },
     ],
     order: [['fechaInicio', 'DESC']],
   });
@@ -97,11 +107,11 @@ const listarInspecciones = async (ordenId) => {
   });
 };
 
-const obtenerContexto = async (ordenId) => {
+const obtenerContexto = async (ordenId, alcance = {}) => {
   const [orden, formatos, inspecciones] = await Promise.all([
     obtenerOrden(ordenId),
     formatosPublicados(),
-    listarInspecciones(ordenId),
+    listarInspecciones(ordenId, alcance),
   ]);
   const resultados = await ResultadoProduccion.findAll({ where: { ordenProduccionId: ordenId } });
   const productos = orden.detalles.map((detalle) => ({
@@ -176,7 +186,7 @@ const prepararInspeccion = async ({ ordenId, formatoId, productoId, lote, transa
 const iniciar = async (args) => {
   const { orden, version, producto, resultado } = await prepararInspeccion(args);
   const { usuarioId, transaction } = args;
-  return Inspeccion.create(
+  const inspeccion = await Inspeccion.create(
     {
       versionFormatoId: version.id,
       lugarInspeccionId: null,
@@ -191,6 +201,12 @@ const iniciar = async (args) => {
     },
     { transaction },
   );
+  await require('./acceso-inspeccion.service').asignarCreador(
+    inspeccion.id,
+    usuarioId,
+    transaction,
+  );
+  return inspeccion;
 };
 
 const incluirSolicitud = [

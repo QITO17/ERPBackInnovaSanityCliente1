@@ -31,6 +31,11 @@ router.use(auth);
  *         description: Lista de vehículos
  */
 router.get('/', permiso('Vehiculos.Ver'), ctrl.listar);
+router.get(
+  '/referencias/proveedores',
+  permiso('Vehiculos.Ver', 'Vehiculos.Crear', 'Vehiculos.Editar'),
+  require('../../controllers/recepcion/proveedores.controller').listar,
+);
 
 /**
  * @swagger

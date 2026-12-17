@@ -38,6 +38,11 @@ router.use(auth);
  *         description: Lista de usuarios
  */
 router.get('/', permiso('Usuarios.Ver'), ctrl.listar);
+router.get(
+  '/referencias/roles',
+  permiso('Usuarios.Ver', 'Usuarios.Crear', 'Usuarios.Editar'),
+  require('../controllers/rol.controller').listar,
+);
 
 /**
  * @swagger
