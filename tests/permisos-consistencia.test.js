@@ -129,3 +129,17 @@ test('Fórmulas de producción tiene permiso de lectura independiente', () => {
   assert.match(migracion, /anterior\.nombre='produccion\.ver'/);
   assert.match(migracion, /nuevo\.nombre='produccion\.formulas\.ver'/);
 });
+
+test('los submenús de Calidad tienen permisos de lectura independientes', () => {
+  const ruta = fs.readFileSync(path.resolve(__dirname, '../routes/calidad/index.js'), 'utf8');
+  assert.match(ruta, /calidad\.configuracion\.ver/);
+  assert.match(ruta, /calidad\.formatos\.ver/);
+  assert.doesNotMatch(ruta, /permiso\('calidad\.ver'\)/);
+  const migracion = fs.readFileSync(
+    path.resolve(__dirname, '../database/migrations/20261218000002-permisos-submenus-calidad.js'),
+    'utf8',
+  );
+  assert.match(migracion, /anterior\.nombre='calidad\.ver'/);
+  assert.match(migracion, /calidad\.configuracion\.ver/);
+  assert.match(migracion, /calidad\.formatos\.ver/);
+});

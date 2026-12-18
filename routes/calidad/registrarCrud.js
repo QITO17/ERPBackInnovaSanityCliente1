@@ -2,12 +2,17 @@ const { Router } = require('express');
 const permiso = require('../../middleware/permiso');
 const validar = require('../../middleware/validar');
 
-module.exports = ({ controlador, validadores, prefijoPermiso }) => {
+module.exports = ({ controlador, validadores, prefijoPermiso, permisosVer }) => {
   const router = Router();
-  router.get('/', permiso(`${prefijoPermiso}.ver`), controlador.listar);
+  const lectura = permisosVer?.length
+    ? permisosVer
+    : prefijoPermiso === 'calidad'
+      ? ['calidad.configuracion.ver', 'calidad.formatos.ver']
+      : [`${prefijoPermiso}.ver`];
+  router.get('/', permiso(...lectura), controlador.listar);
   router.get(
     '/:id',
-    permiso(`${prefijoPermiso}.ver`),
+    permiso(...lectura),
     validadores.id,
     validar,
     controlador.obtener,

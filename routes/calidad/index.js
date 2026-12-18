@@ -17,6 +17,16 @@ const produccionCalidad = require('../../validators/calidad/produccion.validator
 
 const router = Router();
 router.use(auth);
+const verConfiguracionOFormatos = permiso(
+  'calidad.configuracion.ver',
+  'calidad.formatos.ver',
+);
+const verModuloCalidad = permiso(
+  'calidad.configuracion.ver',
+  'calidad.formatos.ver',
+  'inspecciones.ver',
+  'acciones_correctivas.ver',
+);
 
 /**
  * @swagger
@@ -330,13 +340,14 @@ const montar = (ruta, controlador, crear, actualizar) =>
       controlador,
       validadores: { id: catalogos.idValidator, crear, actualizar },
       prefijoPermiso: 'calidad',
+      permisosVer: ['calidad.configuracion.ver', 'calidad.formatos.ver'],
     }),
   );
 
 const dashboardCalidad = require('../../controllers/calidad/dashboard-calidad.controller');
 router.get(
   '/dashboard/resumen',
-  permiso('calidad.ver'),
+  verModuloCalidad,
   dashboard.resumenValidator,
   validar,
   dashboardCalidad.resumen,
@@ -345,7 +356,7 @@ router.get(
 const configuracionCamposAccion = require('../../controllers/calidad/configuracion-campos-accion.controller');
 router.get(
   '/parametros/:id/campos-accion',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   camposAccion.idValidator,
   validar,
   configuracionCamposAccion.listarParametro,
@@ -397,14 +408,14 @@ montar(
 const categoriaLugar = require('../../controllers/calidad/categoria-lugar-inspeccion.controller');
 router.get(
   '/categorias-lugar-inspeccion',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   lugares.listarCategoriasValidator,
   validar,
   categoriaLugar.listar,
 );
 router.get(
   '/categorias-lugar-inspeccion/:id',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   lugares.idValidator,
   validar,
   categoriaLugar.obtener,
@@ -434,14 +445,14 @@ router.delete(
 const lugarInspeccion = require('../../controllers/calidad/lugar-inspeccion.controller');
 router.get(
   '/lugares-inspeccion',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   lugares.listarLugaresValidator,
   validar,
   lugarInspeccion.listar,
 );
 router.get(
   '/lugares-inspeccion/:id',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   lugares.idValidator,
   validar,
   lugarInspeccion.obtener,
@@ -475,11 +486,11 @@ montar(
 );
 
 const programaCalidad = require('../../controllers/calidad/programa-calidad.controller');
-router.get('/archivos-programas/:nombre', permiso('calidad.ver'), programaCalidad.descargar);
-router.get('/programas', permiso('calidad.ver'), programaCalidad.listar);
+router.get('/archivos-programas/:nombre', verConfiguracionOFormatos, programaCalidad.descargar);
+router.get('/programas', verConfiguracionOFormatos, programaCalidad.listar);
 router.get(
   '/programas/:id',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   programas.idValidator,
   validar,
   programaCalidad.obtener,
@@ -511,7 +522,7 @@ router.delete(
 const categoriaElemento = require('../../controllers/calidad/categoria-elemento.controller');
 router.get(
   '/categorias-elemento/:id/elementos',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   checklists.idValidator,
   validar,
   categoriaElemento.listarElementos,
@@ -532,14 +543,14 @@ router.use(
 const elementoInspeccion = require('../../controllers/calidad/elemento-inspeccion.controller');
 router.get(
   '/elementos-inspeccion',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   checklists.listarElementosValidator,
   validar,
   elementoInspeccion.listar,
 );
 router.get(
   '/elementos-inspeccion/:id',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   checklists.idValidator,
   validar,
   elementoInspeccion.obtener,
@@ -568,7 +579,7 @@ router.delete(
 
 router.get(
   '/criterios-inspeccion/:id/campos-accion',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   camposAccion.idValidator,
   validar,
   configuracionCamposAccion.listarCriterio,
@@ -607,11 +618,11 @@ router.use(
 );
 
 const formato = require('../../controllers/calidad/formato-calidad.controller');
-router.get('/formatos', permiso('calidad.ver'), formato.listar);
+router.get('/formatos', permiso('calidad.formatos.ver'), formato.listar);
 router.get('/formatos-operativos', permiso('inspecciones.ver'), formato.listarOperativos);
 router.get(
   '/formatos/:id',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   configuracion.idValidator,
   validar,
   formato.obtener,
@@ -632,7 +643,7 @@ router.put(
 );
 router.get(
   '/formatos/:id/lugares',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   configuracion.idValidator,
   validar,
   formato.listarLugares,
@@ -662,7 +673,7 @@ router.delete(
 const version = require('../../controllers/calidad/version-formato.controller');
 router.get(
   '/formatos/:formatoId/versiones',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   configuracion.formatoIdValidator,
   validar,
   version.listarPorFormato,
@@ -681,14 +692,14 @@ router.post(
 );
 router.get(
   '/versiones-formato/:id/completa',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   configuracion.idValidator,
   validar,
   version.obtenerCompleta,
 );
 router.get(
   '/versiones-formato/:id/campos-calculados',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   configuracion.idValidator,
   validar,
   version.listarCamposCalculados,
@@ -757,7 +768,7 @@ router.get(
   validar,
   programacion.pendientes,
 );
-router.get('/programaciones', permiso('calidad.ver'), programacion.listar);
+router.get('/programaciones', permiso('calidad.formatos.ver'), programacion.listar);
 router.get(
   '/programaciones/:id/inspectores',
   permiso('inspecciones.asignar'),
@@ -776,7 +787,7 @@ router.put(
 );
 router.get(
   '/programaciones/:id',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   programaciones.idValidator,
   validar,
   programacion.obtener,
@@ -799,7 +810,7 @@ router.put(
 const checklistSeccion = require('../../controllers/calidad/checklist-seccion.controller');
 router.get(
   '/checklists-seccion/:id/elementos',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   checklists.idValidator,
   validar,
   checklistSeccion.listarElementos,
@@ -980,10 +991,10 @@ const evidencia = require('../../controllers/calidad/evidencia-accion-correctiva
 const aprobadorAccion = require('../../controllers/calidad/aprobador-accion-correctiva.controller');
 router.get(
   '/aprobadores-acciones-correctivas/usuarios-disponibles',
-  permiso('calidad.ver'),
+  verConfiguracionOFormatos,
   aprobadorAccion.usuariosDisponibles,
 );
-router.get('/aprobadores-acciones-correctivas', permiso('calidad.ver'), aprobadorAccion.listar);
+router.get('/aprobadores-acciones-correctivas', verConfiguracionOFormatos, aprobadorAccion.listar);
 router.post(
   '/aprobadores-acciones-correctivas',
   permiso('calidad.editar'),
