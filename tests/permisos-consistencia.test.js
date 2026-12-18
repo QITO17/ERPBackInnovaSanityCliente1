@@ -111,3 +111,21 @@ test('la sincronización de permisos pendiente es aditiva y no revoca roles', ()
   assert.doesNotMatch(up, /DELETE\s+FROM\s+role_permissions/i);
   assert.doesNotMatch(up, /DELETE\s+FROM\s+permissions/i);
 });
+
+test('Fórmulas de producción tiene permiso de lectura independiente', () => {
+  const ruta = fs.readFileSync(
+    path.resolve(__dirname, '../routes/produccion/index.js'),
+    'utf8',
+  );
+  assert.match(ruta, /formulas\/catalogos', permiso\('produccion\.formulas\.ver'\)/);
+  assert.match(
+    ruta,
+    /formulas\/producto\/:productoTerminadoId'[^]*?permiso\('produccion\.formulas\.ver'\)/,
+  );
+  const migracion = fs.readFileSync(
+    path.resolve(__dirname, '../database/migrations/20261218000001-permiso-formulas-produccion.js'),
+    'utf8',
+  );
+  assert.match(migracion, /anterior\.nombre='produccion\.ver'/);
+  assert.match(migracion, /nuevo\.nombre='produccion\.formulas\.ver'/);
+});

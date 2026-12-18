@@ -101,7 +101,7 @@ router.get(
  *       200:
  *         description: Catálogos para construir fórmulas
  */
-router.get('/formulas/catalogos', permiso('produccion.ver'), formula.catalogos);
+router.get('/formulas/catalogos', permiso('produccion.formulas.ver'), formula.catalogos);
 
 /**
  * @swagger
@@ -119,7 +119,7 @@ router.get('/formulas/catalogos', permiso('produccion.ver'), formula.catalogos);
  */
 router.get(
   '/formulas/producto/:productoTerminadoId',
-  permiso('produccion.ver'),
+  permiso('produccion.formulas.ver'),
   productoTerminadoIdValidator,
   validar,
   formula.obtener,
@@ -127,6 +127,7 @@ router.get(
 
 router.put(
   '/formulas/producto/:productoTerminadoId',
+  permiso('produccion.formulas.ver'),
   permiso('produccion.crear', 'produccion.editar'),
   guardarFormulaValidator,
   validar,
