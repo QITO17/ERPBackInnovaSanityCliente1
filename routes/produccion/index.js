@@ -36,6 +36,10 @@ const {
 const router = Router();
 
 router.use(auth);
+// Cada módulo exige su propia consulta, además del permiso de cada operación.
+router.use('/formulas', permiso('produccion.formulas.ver'));
+router.use('/ordenes', permiso('produccion.ver'));
+router.use('/control', permiso('produccion.control.ver'));
 // La solicitud pertenece al flujo PCC: no requiere permisos de ejecución de Calidad.
 router.get(
   '/control/ordenes/:ordenId/calidad',
@@ -128,7 +132,7 @@ router.get(
 router.put(
   '/formulas/producto/:productoTerminadoId',
   permiso('produccion.formulas.ver'),
-  permiso('produccion.crear', 'produccion.editar'),
+  permiso('produccion.formulas.editar'),
   guardarFormulaValidator,
   validar,
   formula.guardar,

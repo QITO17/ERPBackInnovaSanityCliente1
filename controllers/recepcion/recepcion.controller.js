@@ -19,6 +19,7 @@ const {
   DetalleMovimiento,
   AccionMejoraRecepcion,
   DocumentoRecepcion,
+  Usuario,
 } = require('../../models');
 const { ok, created, fail } = require('../../utils/response');
 const {
@@ -75,6 +76,7 @@ const includeCompleto = [
     as: 'accionesMejora',
     required: false,
     include: [
+      { model: Usuario, as: 'gestor', attributes: ['id', 'nombre', 'usuario'] },
       {
         model: DetalleRecepcion,
         as: 'detalleRecepcion',
@@ -222,7 +224,8 @@ exports.actualizar = async (req, res, next) => {
           ? recepcion.observaciones
           : limpiarTexto(req.body.observaciones),
     };
-    const errorCabecera = await validarCabecera(cambios);
+    // Un lugar histórico inactivo no bloquea la edición de los demás datos.
+    const errorCabecera = await validarCabecera({ ...cambios, lugarAreaId: req.body.lugarAreaId });
     if (errorCabecera) return fail(res, errorCabecera, 422);
     await recepcion.update(cambios);
     return ok(res, await obtenerCompleta(recepcion.id), 'Recepción actualizada');

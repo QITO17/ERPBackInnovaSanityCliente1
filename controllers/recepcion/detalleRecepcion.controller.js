@@ -6,6 +6,7 @@ const {
   CategoriaProducto,
   CondicionTermica,
   UnidadMedida,
+  AccionMejoraRecepcion,
 } = require('../../models');
 const { ok, created, fail } = require('../../utils/response');
 const { validarDetalles } = require('../../services/recepcion/recepcion.service');
@@ -36,6 +37,19 @@ const conRecepcionEditable = async (recepcionId, operacion) =>
 
 const buscarDetalle = (recepcionId, id, transaction) =>
   DetalleRecepcion.findOne({ where: { id, recepcionId }, include, transaction });
+
+const protegerDecision = async (detalleRecepcionId, transaction) => {
+  if (
+    await AccionMejoraRecepcion.count({
+      where: { detalleRecepcionId, estado: 'GESTIONADA' },
+      transaction,
+    })
+  )
+    throw Object.assign(
+      new Error('El producto tiene una decisión de Calidad y conserva sus datos originales'),
+      { status: 409 },
+    );
+};
 
 exports.listar = async (req, res, next) => {
   try {
@@ -80,6 +94,7 @@ exports.crear = async (req, res, next) => {
 exports.actualizar = async (req, res, next) => {
   try {
     const resultado = await conRecepcionEditable(req.params.recepcionId, async (transaction) => {
+      await protegerDecision(req.params.id, transaction);
       const detalle = await buscarDetalle(req.params.recepcionId, req.params.id, transaction);
       if (!detalle)
         throw Object.assign(new Error('Detalle no encontrado en la recepción'), { status: 404 });
@@ -115,6 +130,7 @@ exports.actualizar = async (req, res, next) => {
 exports.eliminar = async (req, res, next) => {
   try {
     await conRecepcionEditable(req.params.recepcionId, async (transaction) => {
+      await protegerDecision(req.params.id, transaction);
       const detalle = await buscarDetalle(req.params.recepcionId, req.params.id, transaction);
       if (!detalle)
         throw Object.assign(new Error('Detalle no encontrado en la recepción'), { status: 404 });

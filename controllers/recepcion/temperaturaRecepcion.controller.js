@@ -9,6 +9,7 @@ const {
 } = require('../../models');
 const sequelize = require('../../database/database');
 const { ok, created, fail } = require('../../utils/response');
+const { ApiError } = require('../../utils/ApiError');
 const {
   evaluarTemperatura,
   describirRango,
@@ -26,13 +27,21 @@ const include = [
 const buscar = (recepcionId, id) =>
   TemperaturaRecepcion.findOne({ where: { id, recepcionId }, include });
 
-const editable = async (recepcionId) => {
-  const recepcion = await Recepcion.findByPk(recepcionId);
+const editable = async (recepcionId, transaction) => {
+  const recepcion = await Recepcion.findByPk(recepcionId, {
+    transaction,
+    ...(transaction ? { lock: transaction.LOCK.UPDATE } : {}),
+  });
   if (!recepcion) return { error: 'Recepción no encontrada', status: 404 };
   if (recepcion.estado !== 'EN_PROCESO') {
     return { error: 'La recepción finalizada es de solo lectura', status: 409 };
   }
   return { recepcion };
+};
+
+const bloquearEdicion = async (recepcionId, transaction) => {
+  const estado = await editable(recepcionId, transaction);
+  if (estado.error) throw new ApiError(estado.error, estado.status);
 };
 
 const buscarDetalle = (recepcionId, detalleRecepcionId) =>
@@ -69,6 +78,11 @@ const sincronizarAccionTemperatura = async ({
     where: { recepcionId: recepcion.id, control },
     transaction,
   });
+  if (existente?.estado === 'GESTIONADA')
+    throw new ApiError(
+      'La temperatura tiene una decisión de Calidad y conserva su medición original',
+      409,
+    );
 
   if (!evaluarTemperatura(condicion, temperatura)) {
     const observacion = `Temperatura fuera del rango permitido para ${condicion.nombre}: ${Number(temperatura)} °C (esperado ${describirRango(condicion)}).`;
@@ -155,6 +169,7 @@ exports.crear = async (req, res, next) => {
     if (duplicada) return fail(res, 'El producto ya tiene una temperatura registrada', 409);
 
     const registro = await sequelize.transaction(async (transaction) => {
+      await bloquearEdicion(req.params.recepcionId, transaction);
       const creado = await TemperaturaRecepcion.create(
         {
           ...datosEditables(req.body, condicion),
@@ -209,6 +224,7 @@ exports.actualizar = async (req, res, next) => {
     }
 
     await sequelize.transaction(async (transaction) => {
+      await bloquearEdicion(req.params.recepcionId, transaction);
       await registro.update(
         {
           ...datosEditables({ ...registro.toJSON(), ...req.body }, condicion),
@@ -238,6 +254,18 @@ exports.eliminar = async (req, res, next) => {
     const registro = await buscar(req.params.recepcionId, req.params.id);
     if (!registro) return fail(res, 'Temperatura no encontrada', 404);
     await sequelize.transaction(async (transaction) => {
+      await bloquearEdicion(req.params.recepcionId, transaction);
+      if (
+        await AccionMejoraRecepcion.count({
+          where: {
+            recepcionId: req.params.recepcionId,
+            control: `temperatura:${registro.detalleRecepcionId}`,
+            estado: 'GESTIONADA',
+          },
+          transaction,
+        })
+      )
+        throw new ApiError('No se puede borrar una temperatura revisada por Calidad', 409);
       await AccionMejoraRecepcion.destroy({
         where: {
           recepcionId: req.params.recepcionId,

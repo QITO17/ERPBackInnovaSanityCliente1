@@ -15,6 +15,9 @@ const {
 const router = Router();
 
 router.use(auth);
+router.get('/novedades-pendientes',
+  permiso('Recepcion.Ver'), permiso('Recepcion.AprobarInconsistencias'),
+  require('../../controllers/recepcion/accionMejoraRecepcion.controller').pendientes);
 
 // Catálogos de solo lectura propios del contexto de Recepción. Estos endpoints
 // evitan reutilizar las rutas administrativas de otros módulos.

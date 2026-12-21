@@ -44,6 +44,7 @@ exports.iniciar = async (req, res, next) => {
   try {
     const inspeccion = await sequelize.transaction((transaction) =>
       iniciar({
+        permisos: req.permisos,
         ordenId: req.params.ordenId,
         formatoId: req.body.formatoId,
         productoId: req.body.productoId || null,
@@ -74,9 +75,9 @@ exports.solicitar = async (req, res, next) => {
     return next(error);
   }
 };
-exports.solicitudes = async (_req, res, next) => {
+exports.solicitudes = async (req, res, next) => {
   try {
-    return ok(res, await listarSolicitudes());
+    return ok(res, await listarSolicitudes(undefined, req));
   } catch (error) {
     return next(error);
   }
@@ -84,7 +85,7 @@ exports.solicitudes = async (_req, res, next) => {
 exports.atender = async (req, res, next) => {
   try {
     const inspeccion = await sequelize.transaction((transaction) =>
-      atenderSolicitud(req.params.solicitudId, req.usuario.id, transaction),
+      atenderSolicitud(req.params.solicitudId, req.usuario.id, transaction, req.permisos),
     );
     return ok(res, inspeccion, 'Inspección iniciada por Calidad');
   } catch (error) {

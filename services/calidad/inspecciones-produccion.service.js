@@ -187,6 +187,8 @@ const prepararInspeccion = async ({ ordenId, formatoId, productoId, lote, transa
 const iniciar = async (args) => {
   const { orden, version, producto, resultado } = await prepararInspeccion(args);
   const { usuarioId, transaction } = args;
+  const asignacion = require('./asignacion-formato.service');
+  await asignacion.validarInicio({ usuario: { id: usuarioId }, permisos: args.permisos ?? [] }, version.formatoCalidadId, transaction);
   const inspeccion = await Inspeccion.create(
     {
       versionFormatoId: version.id,
@@ -202,11 +204,7 @@ const iniciar = async (args) => {
     },
     { transaction },
   );
-  await require('./acceso-inspeccion.service').asignarCreador(
-    inspeccion.id,
-    usuarioId,
-    transaction,
-  );
+  await asignacion.asignarInspeccion(inspeccion.id, version.formatoCalidadId, usuarioId, transaction);
   return inspeccion;
 };
 
@@ -221,12 +219,15 @@ const incluirSolicitud = [
     attributes: ['id', 'estado', 'fechaInicio', 'fechaCierre'],
   },
 ];
-const listarSolicitudes = async (ordenId) =>
-  SolicitudInspeccionProduccion.findAll({
+const listarSolicitudes = async (ordenId, req) => {
+  const asignacion = require('./asignacion-formato.service');
+  const solicitudes = await SolicitudInspeccionProduccion.findAll({
     where: ordenId ? { ordenProduccionId: ordenId } : { inspeccionId: null },
-    include: incluirSolicitud,
+    include: req ? incluirSolicitud.map(i => i.as === 'formato' ? { ...i, include: [asignacion.includeInspectores] } : i) : incluirSolicitud,
     order: [['fechaSolicitud', 'ASC']],
   });
+  return req ? solicitudes.filter(s => asignacion.puedeUsar(req, s.formato?.inspectoresAsignados ?? [])) : solicitudes;
+};
 
 const solicitar = async (args) => {
   const { orden, producto } = await prepararInspeccion(args);
@@ -253,7 +254,7 @@ const solicitar = async (args) => {
   );
 };
 
-const atenderSolicitud = async (id, usuarioId, transaction) => {
+const atenderSolicitud = async (id, usuarioId, transaction, permisos = []) => {
   const previa = await SolicitudInspeccionProduccion.findByPk(id, { transaction });
   if (!previa) throw new ApiError('Solicitud de inspección no encontrada', 404);
   // Mismo orden de bloqueos que solicitar/cerrar: primero la orden, luego la solicitud.
@@ -262,10 +263,16 @@ const atenderSolicitud = async (id, usuarioId, transaction) => {
     transaction,
     lock: transaction.LOCK.UPDATE,
   });
-  if (solicitud.inspeccionId) return Inspeccion.findByPk(solicitud.inspeccionId, { transaction });
+  if (solicitud.inspeccionId) {
+    const acceso = require('./acceso-inspeccion.service');
+    if (!(await acceso.tieneAcceso({ permisos, usuario: { id: usuarioId } }, solicitud.inspeccionId, transaction)))
+      throw new ApiError('Inspección no encontrada', 404);
+    return Inspeccion.findByPk(solicitud.inspeccionId, { transaction });
+  }
   const inspeccion = await iniciar({
     ordenId: solicitud.ordenProduccionId,
     formatoId: solicitud.formatoCalidadId,
+    permisos,
     productoId: solicitud.productoId,
     usuarioId,
     transaction,

@@ -208,7 +208,9 @@ const finalizarRecepcion = async ({
     if (
       accionesMejora.some(
         (accion) =>
-          !limpiarTexto(accion.observacion) || !accion.decision || accion.estado !== 'GESTIONADA',
+          !(limpiarTexto(accion.justificacion) || limpiarTexto(accion.observacion)) ||
+          !accion.decision ||
+          accion.estado !== 'GESTIONADA',
       )
     ) {
       throw new RecepcionError('Debe gestionar todas las acciones de mejora antes de finalizar');

@@ -35,9 +35,13 @@ exports.crearValidator = [
     .optional({ nullable: true })
     .matches(/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/),
   body('activo').optional().isBoolean(),
+  body('usuarioIds').optional().isArray(),
+  body('usuarioIds.*').optional().isUUID(),
   dias,
 ];
 exports.actualizarValidator = [
+  body('usuarioIds').optional().isArray(),
+  body('usuarioIds.*').optional().isUUID(),
   param('id').isUUID(),
   body('fechaInicio').optional().isISO8601({ strict: true }),
   body('fechaFin').optional({ nullable: true }).isISO8601({ strict: true }),

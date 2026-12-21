@@ -450,6 +450,20 @@ test('impide finalizar cuando falta una temperatura obligatoria', async () => {
   assert.equal(escenario.state.movimientos.length, 0);
 });
 
+test('una novedad antigua sin reporte textual puede finalizar con su nueva justificación auditada', async () => {
+  const escenario = escenarioFinalizacion({ novedad: 'RECIBIR' });
+  escenario.recepcion.accionesMejora[0].observacion = '';
+  escenario.recepcion.accionesMejora[0].justificacion = 'Calidad verificó y autorizó recibir';
+  const resultado = await finalizarRecepcion({
+    recepcionId: escenario.recepcion.id,
+    usuarioId: 'usuario-1',
+    database: escenario.database,
+    models: escenario.models,
+  });
+  assert.ok(resultado.movimiento);
+  assert.equal(escenario.recepcion.accionesMejora[0].observacion, '');
+});
+
 test('finaliza con movimiento y novedades cuando la decisión es recibir', async () => {
   const escenario = escenarioFinalizacion({ novedad: 'RECIBIR' });
   const resultado = await finalizarRecepcion({
@@ -576,4 +590,54 @@ test('revierte movimiento y estado cuando falla un detalle de inventario', async
   assert.equal(escenario.state.movimientos.length, 0);
   assert.equal(escenario.state.detallesMovimiento.length, 0);
   assert.equal(escenario.recepcion.estado, 'EN_PROCESO');
+});
+
+test('simulación: pollo congelado a -18 °C y cajas, con verificación conforme', async (t) => {
+  const { evaluarTemperatura } = require('../services/recepcion/condiciones-termicas.service');
+  const congelado = { codigo: 'CONGELADO', temperaturaMinima: null, temperaturaMaxima: 0 };
+  const simular = () => {
+    const escenario = escenarioFinalizacion();
+    escenario.recepcion.detalles[0].producto.condicionTermica = congelado;
+    escenario.recepcion.temperaturas[0].temperatura = -18;
+    escenario.recepcion.vehiculos = [{ placa: 'ABC123', vehiculoConductorOk: true }];
+    escenario.recepcion.condicionAmbiental = { temperatura: 16, desinfeccionRealizada: true };
+    return escenario;
+  };
+  const cerrar = escenario => finalizarRecepcion({
+    recepcionId: escenario.recepcion.id, usuarioId: 'usuario-prueba', ...escenario,
+  });
+
+  await t.test('ingresa ambos productos con una sola medición, la del cárnico', async () => {
+    const escenario = simular();
+    assert.equal(evaluarTemperatura(congelado, -18), true);
+    assert.equal(evaluarTemperatura(congelado, 0), false);
+    const resultado = await cerrar(escenario);
+    assert.equal(resultado.recepcion.estado, 'TERMINADA');
+    assert.equal(resultado.movimiento.tipoDocumento, 'EN');
+    assert.deepEqual(escenario.state.detallesMovimiento.map(d => d.productoId), ['pollo', 'caja']);
+  });
+
+  for (const campo of ['vehiculos', 'condicionAmbiental', 'documentos']) {
+    await t.test('permite finalizar sin ' + campo, async () => {
+      const escenario = simular();
+      escenario.recepcion[campo] = campo === 'condicionAmbiental' ? null : [];
+      assert.equal((await cerrar(escenario)).recepcion.estado, 'TERMINADA');
+    });
+  }
+
+  for (const [caso, modificar, error] of [
+    ['sin verificación general', r => { r.verificacion = null; }, /debe registrar la verificación/i],
+    ['con verificación incompleta', r => { delete r.verificacion.olor; }, /debe completar todos los campos/i],
+    ['sin temperatura del cárnico', r => { r.temperaturas = []; }, /falta registrar la temperatura/i],
+    ['sin lote del cárnico', r => { r.detalles[0].loteProveedor = null; }, /falta el lote/i],
+    ['sin vencimiento del cárnico', r => { r.detalles[0].fechaVencimiento = null; }, /falta la fecha de vencimiento/i],
+  ]) {
+    await t.test('bloquea cierre ' + caso + ' sin ingreso de inventario', async () => {
+      const escenario = simular();
+      modificar(escenario.recepcion);
+      await assert.rejects(cerrar(escenario), error);
+      assert.equal(escenario.recepcion.estado, 'EN_PROCESO');
+      assert.equal(escenario.state.movimientos.length, 0);
+    });
+  }
 });

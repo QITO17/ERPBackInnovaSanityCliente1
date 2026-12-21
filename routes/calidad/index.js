@@ -761,6 +761,12 @@ for (const item of configuraciones) {
 }
 
 const programacion = require('../../controllers/calidad/programacion-formato.controller');
+const asignacionFormato = require('../../controllers/calidad/asignacion-formato.controller');
+router.get('/formatos/:formatoId/inspectores', permiso('inspecciones.asignar'),
+  programaciones.formatoIdValidator, validar, asignacionFormato.listar);
+router.put('/formatos/:formatoId/inspectores', permiso('inspecciones.asignar'),
+  programaciones.formatoIdValidator, validarBody('usuarioIds').isArray(),
+  validarBody('usuarioIds.*').isUUID(), validar, asignacionFormato.reemplazar);
 router.get(
   '/programaciones/pendientes',
   permiso('inspecciones.ver'),
@@ -892,6 +898,8 @@ router.post(
   inspeccionProduccion.iniciar,
 );
 router.get('/inspecciones/pendientes', permiso('inspecciones.ver'), inspeccion.pendientes);
+router.get('/inspecciones/resumen-cierre', permiso('inspecciones.ver'),
+  require('../../controllers/calidad/resumen-cierre.controller').resumen);
 router.get(
   '/inspecciones/inspectores-disponibles',
   permiso('inspecciones.asignar'),

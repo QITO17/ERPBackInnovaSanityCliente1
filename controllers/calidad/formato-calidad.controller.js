@@ -33,24 +33,27 @@ exports.listar = async (_req, res, next) => {
   }
 };
 
-exports.listarOperativos = async (_req, res, next) => {
+exports.listarOperativos = async (req, res, next) => {
   try {
+    const asignacion = require('../../services/calidad/asignacion-formato.service');
+    const formatos = await FormatoCalidad.findAll({
+      where: { estado: true },
+      include: [
+        asignacion.includeInspectores,
+        { model: TipoInspeccion, as: 'tipoInspeccion' },
+        { model: ProgramaCalidad, as: 'programa' },
+        {
+          model: VersionFormato,
+          as: 'versiones',
+          where: { estadoVersion: 'PUBLICADO' },
+          required: true,
+        },
+      ],
+      order: [['nombre', 'ASC']],
+    });
     return ok(
       res,
-      await FormatoCalidad.findAll({
-        where: { estado: true },
-        include: [
-          { model: TipoInspeccion, as: 'tipoInspeccion' },
-          { model: ProgramaCalidad, as: 'programa' },
-          {
-            model: VersionFormato,
-            as: 'versiones',
-            where: { estadoVersion: 'PUBLICADO' },
-            required: true,
-          },
-        ],
-        order: [['nombre', 'ASC']],
-      }),
+      formatos.filter((f) => asignacion.puedeUsar(req, f.inspectoresAsignados ?? [])),
     );
   } catch (error) {
     return next(error);

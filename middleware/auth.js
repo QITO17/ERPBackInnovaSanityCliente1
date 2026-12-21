@@ -206,7 +206,9 @@ module.exports = async (req, res, next) => {
   } catch (err) {
     console.error('[AUTH ERROR]', err.message);
 
-    return fail(res, 'Token inválido o expirado', 401);
+    if (['TokenExpiredError', 'JsonWebTokenError', 'NotBeforeError'].includes(err.name))
+      return fail(res, 'Token inválido o expirado', 401);
+    return next(err);
   }
 };
 
