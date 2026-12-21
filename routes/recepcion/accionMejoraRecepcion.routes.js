@@ -21,13 +21,18 @@ router.get(
 
 router.put(
   '/:recepcionId/acciones-mejora/:id',
-  permiso('Recepcion.Editar'),
+  permiso('Recepcion.AprobarInconsistencias'),
   recepcionIdValidator,
   param('id').isUUID().withMessage('ID de acción de mejora inválido'),
   body('decision')
     .isIn(['RECIBIR', 'NO_RECIBIR'])
     .withMessage('La decisión debe ser RECIBIR o NO_RECIBIR'),
-  body('observacion').trim().notEmpty().withMessage('La observación es obligatoria'),
+  body('observacion')
+    .trim()
+    .notEmpty()
+    .withMessage('La observación es obligatoria')
+    .isLength({ max: 2000 })
+    .withMessage('La justificación no puede superar 2000 caracteres'),
   validar,
   ctrl.actualizar,
 );

@@ -6,10 +6,13 @@ const ESTADOS_EDITABLES = new Set(['BORRADOR', 'EN_PROCESO']);
 const ESTADOS_ABIERTOS = ['BORRADOR', 'EN_PROCESO', 'PENDIENTE_ACCION'];
 
 const fechaActual = async (transaction) => {
-  const [resultado] = await sequelize.query('SELECT CURRENT_DATE::text AS fecha', {
-    type: QueryTypes.SELECT,
-    transaction,
-  });
+  const [resultado] = await sequelize.query(
+    "SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'America/Bogota')::date::text AS fecha",
+    {
+      type: QueryTypes.SELECT,
+      transaction,
+    },
+  );
   return resultado.fecha;
 };
 
@@ -38,6 +41,9 @@ const cerrarSiVencida = async (inspeccion, transaction) => {
   if (!inspeccion || !ESTADOS_ABIERTOS.includes(inspeccion.estado)) return inspeccion;
   const hoy = await fechaActual(transaction);
   if (inspeccion.fechaInspeccion >= hoy) return inspeccion;
+  // Una inspección con novedades sigue pendiente de revisión humana, incluso
+  // cuando sus acciones ya se resolvieron. Consultarla no debe cerrarla de oficio.
+  if (inspeccion.estado === 'PENDIENTE_ACCION') return inspeccion;
   const estado = await estadoCierreVencida(inspeccion.id, transaction);
   if (estado !== inspeccion.estado) await inspeccion.update({ estado }, { transaction });
   return inspeccion;

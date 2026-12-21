@@ -1,6 +1,7 @@
 const sequelize = require('../../database/database');
 const { Recepcion, VerificacionRecepcion, AccionMejoraRecepcion } = require('../../models');
 const { ok, created, fail } = require('../../utils/response');
+const { ApiError } = require('../../utils/ApiError');
 
 const CAMPOS = [
   'certificadoCalidad',
@@ -13,7 +14,10 @@ const CAMPOS = [
 ];
 
 const recepcionEditable = async (recepcionId, transaction) => {
-  const recepcion = await Recepcion.findByPk(recepcionId, { transaction });
+  const recepcion = await Recepcion.findByPk(recepcionId, {
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
   if (!recepcion) return { error: 'Recepción no encontrada', status: 404 };
   if (recepcion.estado !== 'EN_PROCESO') {
     return { error: 'La recepción finalizada es de solo lectura', status: 409 };
@@ -41,6 +45,17 @@ const guardarVerificacion = async ({ recepcion, registro, body, transaction }) =
 
   for (const campo of CAMPOS) {
     const existente = existentesPorControl.get(campo);
+    if (existente?.estado === 'GESTIONADA') {
+      if (
+        valores[campo] ||
+        (observaciones.has(campo) && observaciones.get(campo) !== existente.observacion)
+      )
+        throw new ApiError(
+          'La novedad ya tiene una decisión de Calidad y conserva su reporte original',
+          409,
+        );
+      continue;
+    }
     if (valores[campo]) {
       if (existente) await existente.destroy({ transaction });
       continue;
@@ -48,7 +63,8 @@ const guardarVerificacion = async ({ recepcion, registro, body, transaction }) =
 
     const observacion = observaciones.has(campo)
       ? observaciones.get(campo)
-      : existente?.observacion || '';
+      : existente?.observacion ||
+        `Resultado No cumple en ${campo.replace(/([A-Z])/g, ' $1').toLowerCase()}.`;
 
     if (existente) {
       if (observaciones.has(campo)) {
@@ -174,6 +190,13 @@ exports.eliminar = async (req, res, next) => {
         error.status = 404;
         throw error;
       }
+      if (
+        await AccionMejoraRecepcion.count({
+          where: { recepcionId: estado.recepcion.id, origen: 'VERIFICACION', estado: 'GESTIONADA' },
+          transaction,
+        })
+      )
+        throw new ApiError('No se puede borrar una verificación revisada por Calidad', 409);
       await AccionMejoraRecepcion.destroy({
         where: { recepcionId: estado.recepcion.id, origen: 'VERIFICACION' },
         transaction,

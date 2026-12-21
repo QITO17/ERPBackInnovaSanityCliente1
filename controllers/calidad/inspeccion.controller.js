@@ -10,8 +10,6 @@ const {
   Desviacion,
   FormatoLugarInspeccion,
   ProgramacionFormato,
-  InspectorProgramacion,
-  InspectorInspeccion,
 } = require('../../models');
 const { ok, created, fail } = require('../../utils/response');
 const { ApiError } = require('../../utils/ApiError');
@@ -28,8 +26,8 @@ const {
 } = require('../../services/calidad/bloqueo-diario.service');
 const {
   includeAsignaciones,
-  asignarCreador,
 } = require('../../services/calidad/acceso-inspeccion.service');
+const asignacionFormato = require('../../services/calidad/asignacion-formato.service');
 
 const dato = (body, camel, snake) => body[camel] ?? body[snake];
 const includeBasico = [
@@ -48,16 +46,9 @@ exports.crear = async (req, res, next) => {
     const formatoCalidadId = dato(req.body, 'formatoCalidadId', 'formato_calidad_id');
     const lugarInspeccionId = dato(req.body, 'lugarInspeccionId', 'lugar_inspeccion_id');
     const programacionId = dato(req.body, 'programacionId', 'programacion_id');
-    let asignacionesProgramadas = [];
     if (programacionId) {
       const programacion = await ProgramacionFormato.findByPk(programacionId, { transaction });
       if (!programacion || programacion.formatoCalidadId !== formatoCalidadId)
-        throw new ApiError('Programación no encontrada', 404);
-      asignacionesProgramadas = await InspectorProgramacion.findAll({
-        where: { programacionId, fechaRetiro: null }, transaction,
-      });
-      const global = req.permisos.includes('inspecciones.supervisar') || req.permisos.includes('inspecciones.asignar');
-      if (!global && !asignacionesProgramadas.some((a) => a.usuarioId === req.usuario.id))
         throw new ApiError('Programación no encontrada', 404);
     }
     const version = await VersionFormato.findOne({
@@ -66,6 +57,7 @@ exports.crear = async (req, res, next) => {
       lock: transaction.LOCK.UPDATE,
     });
     if (!version) throw new ApiError('El formato no tiene una versión PUBLICADA', 409);
+    await asignacionFormato.validarInicio(req, formatoCalidadId, transaction);
     const lugar = await LugarInspeccion.findOne({
       where: { id: lugarInspeccionId, estado: true },
       include: [
@@ -105,16 +97,7 @@ exports.crear = async (req, res, next) => {
       },
       { transaction },
     );
-    if (programacionId && asignacionesProgramadas.length) {
-      await InspectorInspeccion.bulkCreate(asignacionesProgramadas.map((a) => ({
-        inspeccionId: inspeccion.id,
-        usuarioId: a.usuarioId,
-        asignadoPor: req.usuario.id,
-        fechaAsignacion: new Date(),
-      })), { transaction });
-    } else {
-      await asignarCreador(inspeccion.id, req.usuario.id, transaction);
-    }
+    await asignacionFormato.asignarInspeccion(inspeccion.id, formatoCalidadId, req.usuario.id, transaction);
     const creada = await Inspeccion.findByPk(inspeccion.id, {
       include: [...includeBasico, ...includeAsignaciones(req, true)],
       transaction,
@@ -142,7 +125,7 @@ exports.listar = async (req, res, next) => {
       include: [...includeBasico, ...includeAsignaciones(req)],
       order: [['fechaInicio', 'DESC']],
     });
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = await fechaActual();
     return ok(
       res,
       inspecciones.map((registro) => ({
@@ -262,13 +245,8 @@ exports.cerrar = async (req, res, next) => {
     });
     if (!inspeccion) throw new ApiError('Inspección no encontrada', 404);
     if (inspeccion.estado === 'CERRADA') throw new ApiError('La inspección ya está cerrada', 409);
-    if (inspeccion.estado === 'CERRADA_INCOMPLETA') {
-      throw new ApiError('Una inspección incompleta de un día anterior no puede cerrarse', 409);
-    }
-    const hoy = await fechaActual(transaction);
-    if (inspeccion.fechaInspeccion < hoy && inspeccion.estado !== 'PENDIENTE_ACCION') {
-      throw new ApiError('La inspección pertenece a un día anterior', 409);
-    }
+    // Cerrar es una revisión autorizada, independiente del bloqueo diario de
+    // respuestas. No se cambia la fecha original ni se reabre su diligenciamiento.
     const bloqueos = await bloqueosCierre(inspeccion, transaction);
     if (bloqueos.pendientes.length) {
       throw new ApiError('Faltan campos obligatorios o elementos de checklist', 409, bloqueos);

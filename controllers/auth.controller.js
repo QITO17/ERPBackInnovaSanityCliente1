@@ -118,7 +118,9 @@ exports.refresh = async (req, res, next) => {
       refreshToken: generarRefreshToken(payload),
     });
   } catch (err) {
-    return fail(res, 'Refresh token inválido o expirado', 401);
+    if (['TokenExpiredError', 'JsonWebTokenError', 'NotBeforeError'].includes(err.name))
+      return fail(res, 'Refresh token inválido o expirado', 401);
+    return next(err);
   }
 };
 

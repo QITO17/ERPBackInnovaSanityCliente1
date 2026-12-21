@@ -44,6 +44,9 @@ const AccionMejoraRecepcion = sequelize.define(
       allowNull: true,
       validate: { isIn: [['RECIBIR', 'NO_RECIBIR']] },
     },
+    justificacion: { type: DataTypes.TEXT, allowNull: true },
+    gestionadoPor: { type: DataTypes.UUID, allowNull: true, field: 'gestionado_por' },
+    fechaGestion: { type: DataTypes.DATE, allowNull: true, field: 'fecha_gestion' },
     estado: {
       type: DataTypes.STRING(20),
       allowNull: false,

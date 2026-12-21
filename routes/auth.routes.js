@@ -6,6 +6,11 @@ const { authLimiter } = require('../middleware/rateLimit');
 const { loginValidator, refreshValidator } = require('../validators/auth.validator');
 
 const router = Router();
+// Perfil, permisos y credenciales no deben persistir en cachés del navegador o proxy.
+router.use((_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 /**
  * @swagger

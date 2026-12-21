@@ -659,6 +659,12 @@ db.AccionMejoraRecepcion.belongsTo(db.Recepcion, {
   as: 'recepcion',
 });
 
+db.AccionMejoraRecepcion.belongsTo(db.Usuario, {
+  foreignKey: 'gestionadoPor',
+  as: 'gestor',
+  onDelete: 'RESTRICT',
+});
+
 db.DetalleRecepcion.hasMany(db.AccionMejoraRecepcion, {
   foreignKey: 'detalleRecepcionId',
   as: 'accionesMejora',
@@ -836,6 +842,10 @@ db.DiaProgramacion.belongsTo(db.ProgramacionFormato, {
   as: 'programacion',
 });
 db.ProgramacionFormato.hasMany(db.InspectorProgramacion, { foreignKey: 'programacionId', as: 'inspectoresAsignados' });
+
+db.FormatoCalidad.hasMany(db.InspectorFormato, { foreignKey: 'formatoCalidadId', as: 'inspectoresAsignados' });
+db.InspectorFormato.belongsTo(db.FormatoCalidad, { foreignKey: 'formatoCalidadId', as: 'formato' });
+db.InspectorFormato.belongsTo(db.Usuario, { foreignKey: 'usuarioId', as: 'inspector' });
 db.ProgramacionFormato.hasMany(db.InspectorProgramacion, { foreignKey: 'programacionId', as: 'alcanceProgramacion' });
 db.InspectorProgramacion.belongsTo(db.ProgramacionFormato, { foreignKey: 'programacionId', as: 'programacion' });
 db.InspectorProgramacion.belongsTo(db.Usuario, { foreignKey: 'usuarioId', as: 'inspector' });
