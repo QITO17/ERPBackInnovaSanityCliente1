@@ -1,3 +1,4 @@
+const { copiarElementosPorCategoria } = require('./checklist-inspeccion.service');
 const {
   Desviacion,
   FormatoCalidad,
@@ -204,6 +205,7 @@ const iniciar = async (args) => {
     },
     { transaction },
   );
+  await copiarElementosPorCategoria(inspeccion, transaction);
   await asignacion.asignarInspeccion(inspeccion.id, version.formatoCalidadId, usuarioId, transaction);
   return inspeccion;
 };

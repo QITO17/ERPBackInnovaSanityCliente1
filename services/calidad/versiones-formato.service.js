@@ -22,7 +22,7 @@ const clonarContenido = async (origenId, destinoId, transaction) => {
       {
         model: ChecklistSeccion,
         as: 'checklists',
-        include: [{ model: ElementoChecklist, as: 'elementos' }],
+        include: [{ model: ElementoChecklist, as: 'elementos', where: { inspeccionId: null }, required: false }],
       },
     ],
     order: [['orden', 'ASC']],
@@ -86,6 +86,7 @@ const clonarContenido = async (origenId, destinoId, transaction) => {
           seccionFormatoId: seccion.id,
           ...copiarAtributos(checklistOrigen, [
             'criterioInspeccionId',
+            'categoriaElementoId',
             'nombre',
             'descripcion',
             'orden',

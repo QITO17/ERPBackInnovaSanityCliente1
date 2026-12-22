@@ -90,12 +90,8 @@ const checklist = (opcional = false) => [
   body('descripcion').optional({ nullable: true }).isString(),
   body('orden').optional().isInt({ min: 0 }),
   body('estado').optional().isBoolean(),
-  opcional
-    ? body('elementoIds')
-        .optional()
-        .isArray({ min: 1 })
-        .withMessage('Selecciona por lo menos un elemento')
-    : body('elementoIds').isArray({ min: 1 }).withMessage('Selecciona por lo menos un elemento'),
+  body('categoriaElementoId').optional({ nullable: true }).isUUID(),
+  body('elementoIds').optional().isArray(),
   body('elementoIds.*').isUUID().withMessage('Cada elemento debe ser un UUID válido'),
   body('elementoIds')
     .optional()
