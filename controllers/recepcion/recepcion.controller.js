@@ -169,6 +169,7 @@ exports.crear = async (req, res, next) => {
         {
           numero,
           fechaRecepcion,
+          factura: req.body.factura,
           proveedorId,
           bodegaId: bodegaId || null,
           lugarAreaId: lugarAreaId || null,
@@ -215,6 +216,7 @@ exports.actualizar = async (req, res, next) => {
     }
     const cambios = {
       fechaRecepcion: req.body.fechaRecepcion ?? recepcion.fechaRecepcion,
+      factura: req.body.factura ?? recepcion.factura,
       proveedorId: req.body.proveedorId ?? recepcion.proveedorId,
       bodegaId: req.body.bodegaId === undefined ? recepcion.bodegaId : req.body.bodegaId,
       lugarAreaId:

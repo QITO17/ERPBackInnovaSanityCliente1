@@ -332,7 +332,7 @@ const finalizarRecepcion = async ({
           origen: 'RECEPCION',
           origenId: recepcion.id,
           usuarioId,
-          observaciones: `Entrada generada por la recepción ${recepcion.numero}`,
+          observaciones: `Entrada generada por la recepción ${recepcion.numero} · Factura ${recepcion.factura}`,
         },
         { transaction },
       );
