@@ -1,3 +1,4 @@
+const { copiarElementosPorCategoria } = require('../../services/calidad/checklist-inspeccion.service');
 const { Op } = require('sequelize');
 const {
   sequelize,
@@ -97,6 +98,7 @@ exports.crear = async (req, res, next) => {
       },
       { transaction },
     );
+  await copiarElementosPorCategoria(inspeccion, transaction);
     await asignacionFormato.asignarInspeccion(inspeccion.id, formatoCalidadId, req.usuario.id, transaction);
     const creada = await Inspeccion.findByPk(inspeccion.id, {
       include: [...includeBasico, ...includeAsignaciones(req, true)],

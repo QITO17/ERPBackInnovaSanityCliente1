@@ -213,7 +213,7 @@ exports.obtenerCompleta = async (req, res, next) => {
                 },
                 {
                   model: ElementoChecklist,
-                  as: 'elementos',
+                  as: 'elementos', where: { inspeccionId: null }, required: false,
                   include: [
                     {
                       model: ElementoInspeccion,
@@ -244,7 +244,7 @@ exports.obtenerCompleta = async (req, res, next) => {
         [
           { model: SeccionFormato, as: 'secciones' },
           { model: ChecklistSeccion, as: 'checklists' },
-          { model: ElementoChecklist, as: 'elementos' },
+          { model: ElementoChecklist, as: 'elementos', where: { inspeccionId: null }, required: false },
           'orden',
           'ASC',
         ],

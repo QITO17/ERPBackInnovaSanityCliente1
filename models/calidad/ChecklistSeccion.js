@@ -11,6 +11,7 @@ module.exports = definir(
       allowNull: false,
       field: 'criterio_inspeccion_id',
     },
+    categoriaElementoId: { type: DataTypes.UUID, allowNull: true, field: 'categoria_elemento_id' },
     nombre: { type: DataTypes.STRING(200), allowNull: false },
     descripcion: DataTypes.TEXT,
     orden: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },

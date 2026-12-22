@@ -1,3 +1,4 @@
+const { alcanceElementos } = require('../../services/calidad/checklist-inspeccion.service');
 const {
   sequelize,
   Inspeccion,
@@ -28,7 +29,7 @@ exports.guardar = async (req, res, next) => {
 
     for (const entrada of req.body.respuestas) {
       const seleccion = await ElementoChecklist.findOne({
-        where: { id: entrada.elementoChecklistId, estado: true },
+        where: { id: entrada.elementoChecklistId, estado: true, ...alcanceElementos(inspeccion.id) },
         include: [
           {
             model: ChecklistSeccion,

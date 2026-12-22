@@ -1,3 +1,4 @@
+const { alcanceElementos } = require('./checklist-inspeccion.service');
 const { Op } = require('sequelize');
 const {
   Inspeccion,
@@ -130,7 +131,7 @@ const obtenerCompleta = async (id, transaction) => {
                   {
                     model: ElementoChecklist,
                     as: 'elementos',
-                    where: { estado: true },
+                    where: { estado: true, ...alcanceElementos(id) },
                     required: false,
                   },
                 ],
@@ -290,7 +291,7 @@ const camposObligatoriosPendientes = async (inspeccion, transaction) => {
 
   const elementos = await ElementoChecklist.findAll({
     attributes: ['id', 'codigoSnapshot', 'nombreSnapshot'],
-    where: { estado: true },
+    where: { estado: true, ...alcanceElementos(inspeccion.id) },
     include: [
       {
         model: ChecklistSeccion,
