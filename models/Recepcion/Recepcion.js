@@ -16,6 +16,12 @@ const Recepcion = sequelize.define(
       unique: true,
     },
 
+    factura: {
+      type: DataTypes.STRING(50),
+      allowNull: false,
+      validate: { is: /^[A-Za-z0-9]{1,50}$/ },
+    },
+
     fechaRecepcion: {
       type: DataTypes.DATE,
       allowNull: false,

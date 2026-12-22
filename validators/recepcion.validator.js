@@ -74,7 +74,13 @@ exports.idTemperaturaRecepcionValidator = [
   param('id').isUUID().withMessage('ID de temperatura inválido'),
 ];
 
+const validarFactura = (campo) =>
+  campo.isString().withMessage('La factura es obligatoria').bail().trim()
+    .matches(/^[A-Za-z0-9]{1,50}$/)
+    .withMessage('Ingrese una factura de 1 a 50 letras o números, sin espacios ni símbolos');
+
 exports.crearRecepcionValidator = [
+  validarFactura(body('factura')),
   body('fechaRecepcion').isISO8601().withMessage('La fecha de recepción es obligatoria'),
   body('proveedorId').isUUID().withMessage('El proveedor es obligatorio'),
   body('bodegaId').optional({ nullable: true }).isUUID().withMessage('La bodega no es válida'),
@@ -89,6 +95,7 @@ exports.crearRecepcionValidator = [
 ];
 
 exports.actualizarRecepcionValidator = [
+  validarFactura(body('factura').optional()),
   body('fechaRecepcion').optional().isISO8601(),
   body('proveedorId').optional().isUUID(),
   body('bodegaId').optional({ nullable: true }).isUUID(),
