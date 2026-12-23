@@ -34,6 +34,7 @@ module.exports = {
       { codigo: 'PH', nombre: 'pH', simbolo: 'pH' },
       { codigo: 'PORCENTAJE', nombre: 'Porcentaje', simbolo: '%' },
       { codigo: 'PPM', nombre: 'Partes por millón', simbolo: 'ppm' },
+      { codigo: 'MG_L', nombre: 'Miligramos por litro', simbolo: 'mg/L' },
     ]);
     await insertarFaltantes(queryInterface, 'tipos_campo', [
       { codigo: 'TEXTO', nombre: 'Texto', permite_opciones: false, permite_unidad: false },
@@ -138,7 +139,7 @@ module.exports = {
       ],
     });
     await queryInterface.bulkDelete('unidades_medida', {
-      codigo: ['CELSIUS', 'PH', 'PORCENTAJE', 'PPM'],
+      codigo: ['CELSIUS', 'PH', 'PORCENTAJE', 'PPM', 'MG_L'],
     });
     await queryInterface.bulkDelete('tipos_inspeccion', {
       codigo: ['RECEPCION', 'PROCESO', 'ALMACENAMIENTO', 'LOCATIVA', 'DESPACHO', 'LABORATORIO'],

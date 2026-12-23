@@ -30,7 +30,8 @@ Esto crea todas las tablas y siembra:
 - Permisos por módulo (Usuarios, Roles, Permisos, Menus, Inventario, Compras, Ventas, Configuracion)
 - Menús dinámicos
 - Usuario administrador:
-  - **correo:** `admin@empresa.com`
+  - **usuario:** `admin`
+  - **correo:** `admin@bioandes.co`
   - **password:** `Admin123*`
 
 ## Ejecución

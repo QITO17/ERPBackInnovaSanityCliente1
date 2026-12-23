@@ -92,7 +92,7 @@ module.exports = {
       {
         id: uuidv4(),
         nombre: 'Administrador',
-        correo: 'admin@empresa.com',
+        correo: 'admin@bioandes.co',
         usuario: 'admin',
         password: passwordHash,
         estado: true,

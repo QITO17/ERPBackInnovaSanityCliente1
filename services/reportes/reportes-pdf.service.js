@@ -1,7 +1,7 @@
 const path = require('path');
 const PDFDocument = require('pdfkit');
 
-const EMPRESA = 'Productos de Pollo El Príncipe';
+const EMPRESA = 'Bioandes';
 const LOGO = path.join(__dirname, '../../assets/reportes/logo.png');
 const AUSENTE = '—';
 const VACIO = 'Sin información relacionada';
@@ -10,9 +10,9 @@ const COLOR = {
   gris: '#637083',
   borde: '#dce1e6',
   suave: '#f4f5f7',
-  rojo: '#a92b29',
-  rojoSuave: '#f9eaea',
-  amarillo: '#fff3cc',
+  rojo: '#2f7075',
+  rojoSuave: '#eaf3f2',
+  amarillo: '#f5ecd9',
   blanco: '#ffffff',
 };
 const ETIQUETAS = {
